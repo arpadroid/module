@@ -138,7 +138,6 @@ export function getUsageContext(story) {
 export function getCode(element, args = {}) {
     let code = element?.toString();
     if (typeof element?.tagName !== 'undefined') {
-        // @ts-ignore
         const attr = args || {};
         const { content = '' } = attr;
         delete attr.content;
