@@ -1,8 +1,9 @@
 /**
  * @typedef {import('vitest/config').TestUserConfig['browser']} BrowserConfigOptions
+ * @typedef {import('vitest/node').TestProject} VitestTestProject
  */
 import { defineConfig } from 'vitest/config';
-import { join } from 'path';
+import { dirname, join, sep } from 'path';
 import { playwright } from '@vitest/browser-playwright';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { getProject } from '../project/projectStore.mjs';
@@ -14,7 +15,22 @@ import { getAlias } from './main/mainResolutions.js';
 const project = /** @type {import('../project/project.mjs').default} */ (getProject());
 const configDir = getStorybookConfigPath(project);
 const moduleRoot = project.getModulePath() || '';
+const projectPath = project.path || process.cwd();
+const localWorkspaceRoot = dirname(moduleRoot);
+const usesLocalModule = projectPath.startsWith(`${localWorkspaceRoot}${sep}`);
 const port = await getStorybookPort(project);
+const moduleRootPlugin = /** @type {any} */ ({
+    name: 'arpadroid-storybook-module-root',
+    enforce: 'post',
+    config() {
+        return { root: moduleRoot };
+    },
+    /** @param {{ project: VitestTestProject, vitest: import('vitest/node').Vitest }} context */
+    configureVitest({ project: vitestProject, vitest }) {
+        const watchRoot = usesLocalModule ? localWorkspaceRoot : vitestProject.config.root;
+        vitest.vite.watcher.add(watchRoot);
+    }
+});
 const aliases = /** @type {import('vite').Alias[]} */ ([
     getAlias('react'),
     getAlias('react/jsx-dev-runtime'),
@@ -35,6 +51,7 @@ const config = {
             {
                 extends: true,
                 plugins: [
+                    moduleRootPlugin,
                     storybookTest({
                         storybookUrl: `http://127.0.0.1:${port}`,
                         configDir,
@@ -45,13 +62,12 @@ const config = {
                     environment: 'jsdom',
                     name: 'storybook',
                     exclude: ['**/node_modules/**', '**/dist/**', '**/storybook-static/**'],
-                    root: './src',
-                    dir: './src',
+                    dir: join(projectPath, 'src'),
                     browser: {
                         enabled: true,
                         headless: true,
                         provider: playwright({}),
-                        /** @ts-ignore */
+                        // @ts-ignore
                         instances: getBrowsersConfig(project)
                     }
                 }

@@ -8,8 +8,7 @@ import { hideBin } from 'yargs/helpers';
 import yargs from 'yargs';
 import { log } from '@arpadroid/logger';
 import { mergeObjects } from '@arpadroid/tools-iso';
-import { stopHTTPServer } from '@arpadroid/tools-node';
-import { runStorybookCI, runStorybookTests } from '../project/helpers/storybook/projectStorybook.helper.js';
+import { runStorybookTests } from '../project/helpers/storybook/projectStorybook.helper.js';
 import { getStorybookPort } from '../project/helpers/storybook/projectStorybook.helper.js';
 import { runJestTests } from '../project/helpers/jest/projectJest.helper.js';
 import { getTests, runHook } from '../project/helpers/build/projectBuild.helper.mjs';
@@ -217,20 +216,7 @@ class ProjectTest {
         const proj = this.project;
         const port = await getStorybookPort(proj);
         log.task(proj.name, 'Running storybook tests  ▰▰▰▱');
-        let started = false;
-        try {
-            await runStorybookCI(proj, { ...proj.buildConfig, storybook_port: port });
-            started = true;
-            return await runStorybookTests(proj, port);
-        } finally {
-            if (started) {
-                try {
-                    await stopHTTPServer({ port: Number(port) });
-                } catch (error) {
-                    log.error('Failed to stop Storybook http-server:', error);
-                }
-            }
-        }
+        return await runStorybookTests(proj, port);
     }
 }
 
