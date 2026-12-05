@@ -28,7 +28,7 @@ const config = {
 
     optimizeDeps: {
         exclude: ['storybook'],
-        include: ['@testing-library/dom', 'aria-query', 'chai']
+        include: ['aria-query']
     },
     plugins: [],
     define: {}

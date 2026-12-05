@@ -9,7 +9,7 @@
 
 import { attrString, mergeObjects } from '@arpadroid/tools-iso';
 import { format } from 'prettier';
-import htmlParser from 'prettier/parser-html';
+import htmlParser from 'prettier/plugins/html';
 
 const html = String.raw;
 ////////////////////////////

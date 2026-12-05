@@ -43,7 +43,6 @@ const resolutions = {
     'vitest/internal/browser': join(vitestPath, 'browser.js'),
     'vitest/runners': join(vitestPath, 'runners.js'),
     'vitest/dist/chunks': join(vitestPath, 'dist', 'chunks'),
-    chai: join(modulesRoot, 'chai'),
     'expect-type': join(modulesRoot, 'expect-type'),
     'magic-string': join(modulesRoot, 'magic-string'),
     storybook: {
@@ -61,14 +60,6 @@ const resolutions = {
     '@storybook/addon-docs/blocks': join(addonDocsPath, 'blocks.js'),
     '@mdx-js/react': join(modulesRoot, '@mdx-js', 'react', 'index.js'),
     'storybook/preview-api': join(storybookPath, 'preview-api', 'index.js'),
-    '@testing-library/dom': join(
-        modulesRoot,
-        '@testing-library',
-        'dom',
-        'dist',
-        '@testing-library',
-        'dom.esm.js'
-    ),
     'aria-query': join(modulesRoot, 'aria-query', 'lib', 'index.js')
 };
 
