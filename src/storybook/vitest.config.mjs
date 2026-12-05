@@ -38,7 +38,7 @@ const config = {
                     storybookTest({
                         storybookUrl: `http://127.0.0.1:${port}`,
                         configDir,
-                        storybookScript: getStorybookCmd(project, port) + ' --ci'
+                        storybookScript: getStorybookCmd(project, port, false) + ' --ci'
                     })
                 ],
                 test: {

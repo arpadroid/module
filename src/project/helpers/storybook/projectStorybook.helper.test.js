@@ -38,6 +38,8 @@ describe('Project Storybook Helper', () => {
         const cmd = getStorybookCmd(project, 5000);
         expect(cmd.includes('5000')).toBe(true);
         expect(cmd.includes(project.path || '')).toBe(true);
+        expect(cmd.endsWith(' --open')).toBe(true);
+        expect(getStorybookCmd(project, 5000, false).includes(' --open')).toBe(false);
     });
 
     test('Calls runStorybook without a port and does not execute', async () => {

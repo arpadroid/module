@@ -11,7 +11,7 @@
 import { fileURLToPath } from 'url';
 
 import path, { basename, resolve } from 'path';
-import fs, { existsSync, rmSync, mkdirSync } from 'fs';
+import fs, { existsSync, rmSync, mkdirSync, realpathSync } from 'fs';
 import { spawnSync } from 'child_process';
 import { rollup, watch as rollupWatch } from 'rollup';
 import { log, logStyle, jsStamp, fileSizeLog } from '@arpadroid/logger';
@@ -62,7 +62,8 @@ class Project {
         this.deferredOperations = [];
 
         this.setConfig(config);
-        this.path = this.getPath();
+        const projectPath = this.getPath();
+        this.path = projectPath ? realpathSync(projectPath) : projectPath;
         this.promise = this.initialize();
     }
 
@@ -286,6 +287,10 @@ class Project {
 
     getInstallCmd() {
         return `cd ${this.path} && npm install && npm audit fix`;
+    }
+
+    getUpdateCmd() {
+        return `cd ${this.path} && npm update --save`;
     }
 
     async install() {

@@ -210,12 +210,14 @@ export function getHTTPServerCmd(project, port) {
  * Returns the storybook command.
  * @param {Project} project
  * @param {number} port
+ * @param {boolean} open
  * @returns {string}
  */
-export function getStorybookCmd(project, port) {
+export function getStorybookCmd(project, port, open = true) {
     const configPath = getStorybookConfigPath(project);
     const script = getStorybookScript(project);
-    return `node ${script} dev -p ${port} -c "${configPath}"`;
+    const openFlag = open ? ' --open' : '';
+    return `node ${script} dev -p ${port} -c "${configPath}"${openFlag}`;
 }
 
 /**
@@ -295,7 +297,7 @@ function watchStorybookSources(project, port, spawnConfig) {
             restarting = true;
             log.task(project.name, `Storybook source changed (${event}: ${filePath}), restarting...`);
             await stopHTTPServer({ port });
-            const cmd = getStorybookCmd(project, port) + ' --no-open';
+            const cmd = getStorybookCmd(project, port, false);
             const child = spawn(cmd, { shell: true, stdio: 'inherit', cwd: project.path, ...spawnConfig });
             child.on('error', err => log.error(`Storybook error: ${err}`));
             restarting = false;
