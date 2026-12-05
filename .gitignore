@@ -2,6 +2,7 @@ junit.xml
 /node_modules
 /coverage
 /test/test-assets/temp/
+/test/test-assets/wallpapers
 /dist
 .tsbuildinfo
 .tmp/

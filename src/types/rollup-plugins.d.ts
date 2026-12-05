@@ -28,12 +28,6 @@ declare module '@rollup/plugin-multi-entry' {
     export default multiEntry;
 }
 
-declare module 'rollup-plugin-typescript2' {
-    import { Plugin } from 'rollup';
-    function typescript(config?: Record<string, unknown>): Plugin;
-    export default typescript;
-}
-
 declare module '@rollup/plugin-json' {
     import { Plugin } from 'rollup';
     function json(): Plugin;

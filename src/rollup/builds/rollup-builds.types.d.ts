@@ -12,7 +12,6 @@ import rollupWatch from 'rollup-plugin-watch';
 import terser from '@rollup/plugin-terser';
 import copy from 'rollup-plugin-copy';
 import { visualizer } from 'rollup-plugin-visualizer';
-import typescript from 'rollup-plugin-typescript2';
 import { ManifestModeType } from '../../project/helpers/manifest/projectManifest.helper.types.js';
 
 type TestMatchContentType = string | string[];
@@ -126,7 +125,6 @@ export type BuildInterface = {
         terser: typeof terser;
         copy: typeof copy;
         visualizer: typeof visualizer;
-        typescript: typeof typescript;
         debugPlugin: Plugin;
     };
     output?: OutputOptions | OutputOptions[] | undefined;

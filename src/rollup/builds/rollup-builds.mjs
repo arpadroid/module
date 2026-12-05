@@ -30,7 +30,6 @@ import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 import rollupAlias from '@rollup/plugin-alias';
 import rollupWatch from 'rollup-plugin-watch';
 import terser from '@rollup/plugin-terser';
-import typescript from 'rollup-plugin-typescript2';
 
 import Project from '../../project/project.mjs';
 import { getProjectInstance } from '../../project/projectStore.mjs';
@@ -443,8 +442,7 @@ export function getBuild(projectName, config = {}) {
             debugPlugin,
             terser,
             copy,
-            visualizer,
-            typescript
+            visualizer
         }
     };
 }
