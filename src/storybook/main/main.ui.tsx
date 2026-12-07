@@ -19,6 +19,7 @@ const defaultConfig: StorybookConfig = {
         options: {}
     },
     features: {
+        docgenServer: false,
         highlight: false // This is a rendering performance bottleneck if enabled, not worth the pain.
     },
     previewBody,
