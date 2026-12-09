@@ -9,7 +9,7 @@
 }
 
 #storybook-root:has(> list-manager, > arpa-list) {
-    max-width: 55.625rem;
+    max-width: 65.625rem;
     margin: 0 auto;
 }
 
