@@ -41,7 +41,9 @@ const defaultConfig: Preview = {
                 mobileXs: { name: 'Mobile XS', styles: { width: '280px', height: '667px' } },
                 mobileSm: { name: 'Mobile Small', styles: { width: '320px', height: '667px' } },
                 mobile: { name: 'Mobile', styles: { width: '440px', height: '667px' } },
+                mobileLarge: { name: 'Mobile Large', styles: { width: '550px', height: '907px' } },
                 tablet: { name: 'Tablet', styles: { width: '768px', height: '1024px' } },
+                tabletMedium: { name: 'Tablet Medium', styles: { width: '1024px', height: '1224px' } },
                 desktop: { name: 'Desktop', styles: { width: '1280px', height: '800px' } }
             }
         }
