@@ -2,16 +2,14 @@ import { InputPluginOption, OutputOptions, Plugin, RollupOptions } from 'rollup'
 import type Project from '../../project/project.mjs';
 import { ThemesBundlerConfigType } from '@arpadroid/style-bun';
 import gzipPlugin from 'rollup-plugin-gzip';
-import { dts } from 'rollup-plugin-dts';
+import dts from 'unplugin-dts/rollup';
 import multiEntry from '@rollup/plugin-multi-entry';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import json from '@rollup/plugin-json';
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 import rollupAlias from '@rollup/plugin-alias';
-import rollupWatch from 'rollup-plugin-watch';
 import terser from '@rollup/plugin-terser';
 import copy from 'rollup-plugin-copy';
-import { visualizer } from 'rollup-plugin-visualizer';
 import { ManifestModeType } from '../../project/helpers/manifest/projectManifest.helper.types.js';
 
 type TestMatchContentType = string | string[];
@@ -121,11 +119,14 @@ export type BuildInterface = {
         json: typeof json;
         peerDepsExternal: typeof peerDepsExternal;
         alias: typeof rollupAlias;
-        watch: typeof rollupWatch;
         terser: typeof terser;
         copy: typeof copy;
-        visualizer: typeof visualizer;
         debugPlugin: Plugin;
     };
     output?: OutputOptions | OutputOptions[] | undefined;
+};
+
+export type BuildType = {
+    config?: BuildConfigType;
+    rollup: (project: Project, config: BuildConfigType) => RollupOptions;
 };

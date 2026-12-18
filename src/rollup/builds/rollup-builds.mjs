@@ -18,17 +18,14 @@ import { hideBin } from 'yargs/helpers';
 /**
  * Rollup plugins.
  */
-import { dts } from 'rollup-plugin-dts';
+import dts from 'unplugin-dts/rollup';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
-import { visualizer } from 'rollup-plugin-visualizer';
 import copy from 'rollup-plugin-copy';
 import gzipPlugin from 'rollup-plugin-gzip';
 import json from '@rollup/plugin-json';
 import multiEntry from '@rollup/plugin-multi-entry';
-import nodePolyfills from 'rollup-plugin-polyfill-node';
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 import rollupAlias from '@rollup/plugin-alias';
-import rollupWatch from 'rollup-plugin-watch';
 import terser from '@rollup/plugin-terser';
 
 import Project from '../../project/project.mjs';
@@ -126,7 +123,7 @@ export function getTypesBuild() {
     return {
         input: './src/types.d.ts',
         output: { file: join('dist', '@types', 'types.d.ts'), format: 'es' },
-        plugins: [dts({ respectExternal: isSlim() })]
+        plugins: [dts()]
     };
 }
 
@@ -286,10 +283,6 @@ export function getFatPlugins(project, config) {
         copy({
             targets: getCopyTargets(project, config)
         }),
-        visualizer({
-            emitFile: true,
-            filename: 'stats.html'
-        }),
         buildEndPlugin(project, config)
     ];
     return plugins.filter(Boolean);
@@ -304,7 +297,6 @@ export function getFatPlugins(project, config) {
 export function getPlugins(project, config) {
     const { slim, plugins = [] } = config;
     return [
-        nodePolyfills(),
         json(),
         ...(slim ? getSlimPlugins(project, config) : getFatPlugins(project, config)),
         gzipPlugin(),
@@ -368,19 +360,9 @@ export function getBuildDefaults(project, config) {
 }
 
 /**
- * A build type definition.
- * - `config`: build config defaults merged into the project's BuildConfigType. These defaults are
- *   applied before the project file config and client config, so both can still override them.
- * - `rollup`: returns the rollup input options for the build.
- * @typedef {object} RollupBuildType
- * @property {BuildConfigType} [config]
- * @property {(project: Project, config: BuildConfigType) => RollupOptions} [rollup]
- */
-
-/**
  * Rollup builds.
  * The different builds that can be created for different applications.
- * @type {Record<string, RollupBuildType>}
+ * @type {Record<string, import('./rollup-builds.types.js').BuildType>}
  */
 const rollupBuilds = {
     uiComponent: {
@@ -438,11 +420,9 @@ export function getBuild(projectName, config = {}) {
             nodeResolve,
             peerDepsExternal,
             alias: rollupAlias,
-            watch: rollupWatch,
             debugPlugin,
             terser,
-            copy,
-            visualizer
+            copy
         }
     };
 }

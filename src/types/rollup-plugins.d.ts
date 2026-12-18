@@ -10,12 +10,6 @@ declare module '@rollup/plugin-terser' {
     export default terser;
 }
 
-declare module 'rollup-plugin-watch' {
-    import { Plugin } from 'rollup';
-    function watch(config?: Record<string, unknown>): Plugin;
-    export default watch;
-}
-
 declare module 'rollup-plugin-copy' {
     import { Plugin } from 'rollup';
     function copy(config?: Record<string, unknown>): Plugin;
@@ -32,12 +26,6 @@ declare module '@rollup/plugin-json' {
     import { Plugin } from 'rollup';
     function json(): Plugin;
     export default json;
-}
-
-declare module 'rollup-plugin-polyfill-node' {
-    import { Plugin } from 'rollup';
-    function polyfillNode(): Plugin;
-    export default polyfillNode;
 }
 
 declare module 'rollupCopy' {
