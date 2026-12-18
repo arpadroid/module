@@ -12,6 +12,7 @@ const config = {
         alias: []
     },
     server: {
+        allowedHosts: ['127.0.0.1'],
         fs: {
             allow: [cwd, join('/var', 'www', 'arpadroid'), join(cwd, '.storybook')]
         },

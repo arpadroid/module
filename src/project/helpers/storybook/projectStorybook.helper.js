@@ -217,7 +217,7 @@ export function getStorybookCmd(project, port, open = true) {
     const configPath = getStorybookConfigPath(project);
     const script = getStorybookScript(project);
     const openFlag = open ? ' --open' : '';
-    return `node ${script} dev -p ${port} -c "${configPath}"${openFlag}`;
+    return `node ${script} dev -p ${port} --host localhost -c "${configPath}"${openFlag}`;
 }
 
 /**
