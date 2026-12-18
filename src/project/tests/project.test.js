@@ -5,7 +5,7 @@ import { basename } from 'path';
 import { existsSync } from 'fs';
 import { spyOn } from 'jest-mock';
 import { getAllDependencies, getDependencies } from '../helpers/build/projectBuild.helper.mjs';
-import { describe, it, expect, beforeAll, afterAll, test } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, test, jest } from '@jest/globals';
 const cwd = process.cwd();
 
 describe('@arpadroid/module Project Instance', () => {

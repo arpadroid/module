@@ -2,7 +2,6 @@ import { InputPluginOption, OutputOptions, Plugin, RollupOptions } from 'rollup'
 import type Project from '../../project/project.mjs';
 import { ThemesBundlerConfigType } from '@arpadroid/style-bun';
 import gzipPlugin from 'rollup-plugin-gzip';
-import dts from 'unplugin-dts/rollup';
 import multiEntry from '@rollup/plugin-multi-entry';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import json from '@rollup/plugin-json';
@@ -113,7 +112,7 @@ export type BuildInterface = {
     };
     Plugins?: {
         gzipPlugin: typeof gzipPlugin;
-        dts: typeof dts;
+        dts: (inputFile?: string) => Plugin;
         multiEntry: typeof multiEntry;
         nodeResolve: typeof nodeResolve;
         json: typeof json;

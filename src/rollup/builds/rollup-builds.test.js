@@ -9,7 +9,7 @@ import {
 } from './rollup-builds.mjs';
 import Project from '../../project/project.mjs';
 import path from 'path';
-import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, jest } from '@jest/globals';
 
 const TEST_PROJECT_PATH = path.join(process.cwd(), 'src/test/test-project');
 
@@ -157,7 +157,13 @@ describe('rollup-builds', () => {
             expect(lib.appBuild).toBeDefined();
             expect(lib.project).toBeInstanceOf(Project);
             expect(lib.Plugins).toBeDefined(); // @ts-ignore
-            expect(lib?.output?.format).toBe('esm');
+            expect(lib.Plugins?.dts).toBeDefined();
+            expect(lib.typesBuild?.input).toBeDefined();
+            expect(lib.typesBuild?.output).toEqual({
+                file: 'dist/@types/types.d.ts',
+                format: 'es'
+            });
+            expect(/** @type {import('rollup').OutputOptions} */ (lib?.output)?.format).toBe('esm');
 
             const ui = getBuild('test-project', baseConfig);
             expect(ui.build).toBeDefined();

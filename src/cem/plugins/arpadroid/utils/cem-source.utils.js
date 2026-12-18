@@ -1,5 +1,3 @@
-/* eslint-disable security/detect-non-literal-fs-filename, sonarjs/no-ignored-exceptions */
-
 /**
  * @typedef {import('./cem-utils.types.js').AttributeDescriptorType} AttributeDescriptorType
  */
@@ -84,7 +82,7 @@ export function attributesFromModule(ts, moduleFilePath, typeName, useChecker = 
     let attrs = [];
     if (useChecker) {
         try {
-            const props = parseConfigTypeWithChecker(ts, typesPath, sourceText, tn);
+            const props = parseConfigTypeWithChecker(typesPath, sourceText, tn);
             if (props && props.length) {
                 attrs = mapPropsToAttributes(props);
                 _attributesCache.set(cacheKey, attrs);

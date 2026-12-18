@@ -1,45 +1,65 @@
-/* eslint-disable no-use-before-define */
 /**
- * Type-checker based helpers for extracting ConfigType properties from `.types.*` files.
- * Kept in a separate module so `cem-utils.js` can optionally call into it.
+ * TypeScript 7 type-checker helpers for extracting ConfigType properties.
  */
 /**
  * @typedef {import('./cem-utils.types.js').DescriptorType} DescriptorType
- * @typedef {typeof import('typescript')} Ts
- * @typedef {import('typescript').Program} TsProgram
- * @typedef {import('typescript').TypeChecker} TsTypeChecker
- * @typedef {import('typescript').SourceFile} TsSourceFile
- * @typedef {import('typescript').Node} TsNode
- * @typedef {import('typescript').PropertyName} TsPropertyName
- * @typedef {import('typescript').TypeElement} TsTypeElement
- * @typedef {import('typescript').TypeReferenceNode} TsTypeReferenceNode
- * @typedef {import('typescript').TypeAliasDeclaration} TsTypeAliasDeclaration
- * @typedef {import('typescript').InterfaceDeclaration} TsInterfaceDeclaration
+ * @typedef {import('typescript/ast').Node} TsNode
+ * @typedef {import('typescript/ast').PropertyName} TsPropertyName
+ * @typedef {import('typescript/ast').TypeElement} TsTypeElement
+ * @typedef {import('typescript/ast').TypeNode} TsTypeNode
+ * @typedef {import('typescript/ast').TypeReferenceNode} TsTypeReferenceNode
+ * @typedef {import('typescript/ast').SourceFile} TsSourceFile
+ * @typedef {import('typescript/sync').Checker} TsChecker
+ * @typedef {import('typescript/sync').Program} TsProgram
+ * @typedef {import('typescript/sync').Symbol} TsSymbol
  */
 import { existsSync } from 'fs';
+import { API, ModuleKind, ScriptTarget, SymbolFlags, TypeFormatFlags } from 'typescript/sync';
+import {
+    isArrayTypeNode,
+    isIdentifier,
+    isInterfaceDeclaration,
+    isIntersectionTypeNode,
+    isLiteralTypeNode,
+    isNumericLiteral,
+    isParameterDeclaration,
+    isParenthesizedTypeNode,
+    isPropertyDeclaration,
+    isPropertySignatureDeclaration,
+    isStringLiteral,
+    isTypeAliasDeclaration,
+    isTypeLiteralNode,
+    isTypeReferenceNode,
+    isUnionTypeNode
+} from 'typescript/ast/is';
 
 /**
- * @type {Map<string, { program: TsProgram, sourceText: string }>}
+ * Returns the resolved declarations for a TypeScript 7 symbol.
+ * @param {TsSymbol | undefined} symbol
+ * @param {TsProgram} program
+ * @returns {TsNode[]}
  */
-const PROGRAM_CACHE = new Map();
-const MAX_PROGRAM_CACHE = 16;
-
-/**
- * Clears the TypeScript program cache. Call this between test runs to prevent cross-test state leakage.
- */
-export function clearProgramCache() {
-    PROGRAM_CACHE.clear();
+function resolveSymbolDeclarations(symbol, program) {
+    const result = [];
+    for (const handle of symbol?.declarations || []) {
+        const declaration = handle.resolve(program.getProject());
+        if (declaration) result.push(declaration);
+    }
+    return result;
 }
 
 /**
  * Returns the type node from a property-like member when available.
- * @param {Ts} ts
  * @param {TsNode} member
- * @returns {import('typescript').TypeNode | undefined}
+ * @returns {TsTypeNode | undefined}
  */
-function getMemberTypeNode(ts, member) {
+function getMemberTypeNode(member) {
     if (!member) return undefined;
-    if (ts.isPropertySignature(member) || ts.isPropertyDeclaration(member) || ts.isParameter(member)) {
+    if (
+        isPropertySignatureDeclaration(member) ||
+        isPropertyDeclaration(member) ||
+        isParameterDeclaration(member)
+    ) {
         return member.type;
     }
     return undefined;
@@ -66,101 +86,64 @@ function formatArrayTypeText(elementText) {
 
 /**
  * Expands a union type node.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {import('typescript').UnionTypeNode} node
- * @param {TsSourceFile} sf
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
+ * @param {import('typescript/ast').UnionTypeNode} node
+ * @param {TsSourceFile} sourceFile
  * @param {Set<string>} seen
  * @returns {string | null}
  */
-function expandUnionTypeText(ts, checker, node, sf, seen) {
+function expandUnionTypeText(checker, program, node, sourceFile, seen) {
     const parts = node.types
-        .map(part => expandTypeNodeText(ts, checker, part, sf, seen) || part.getText(sf).trim())
+        .map(
+            part =>
+                expandTypeNodeText(checker, program, part, sourceFile, seen) ||
+                part.getText(sourceFile).trim()
+        )
         .filter(Boolean);
     return parts.length ? parts.join(' | ') : null;
 }
 
 /**
  * Expands an array-like type reference such as Array<T> or ReadonlyArray<T>.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
  * @param {TsTypeReferenceNode} node
- * @param {TsSourceFile} sf
+ * @param {TsSourceFile} sourceFile
  * @param {Set<string>} seen
  * @returns {string | null}
  */
-function expandArrayReferenceTypeText(ts, checker, node, sf, seen) {
-    const elementText = expandTypeNodeText(ts, checker, node.typeArguments?.[0], sf, seen);
+function expandArrayReferenceTypeText(checker, program, node, sourceFile, seen) {
+    const elementText = expandTypeNodeText(checker, program, node.typeArguments?.[0], sourceFile, seen);
     return elementText ? formatArrayTypeText(elementText) : null;
 }
 
 /**
- * Expand a type node into a stable text representation, resolving simple aliases when possible.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsNode | undefined} node
- * @param {TsSourceFile} sf
- * @param {Set<string>} seen
- * @returns {string | null}
- */
-function expandTypeNodeText(ts, checker, node, sf, seen = new Set()) {
-    if (!node) return null;
-
-    if (ts.isParenthesizedTypeNode(node)) {
-        const inner = expandTypeNodeText(ts, checker, node.type, sf, seen);
-        return inner ? `(${inner})` : null;
-    }
-
-    if (ts.isArrayTypeNode(node)) {
-        const elementText = expandTypeNodeText(ts, checker, node.elementType, sf, seen);
-        return elementText ? formatArrayTypeText(elementText) : null;
-    }
-
-    if (ts.isUnionTypeNode(node)) {
-        return expandUnionTypeText(ts, checker, node, sf, seen);
-    }
-
-    if (ts.isLiteralTypeNode(node)) {
-        return node.getText(sf).trim();
-    }
-
-    if (ts.isTypeReferenceNode(node)) {
-        const typeNameText = node.typeName.getText(sf).trim();
-
-        if (
-            (typeNameText === 'Array' || typeNameText === 'ReadonlyArray') &&
-            node.typeArguments?.length === 1
-        ) {
-            return expandArrayReferenceTypeText(ts, checker, node, sf, seen);
-        }
-
-        return expandReferencedAliasTypeText(ts, checker, node, sf, seen);
-    }
-
-    return null;
-}
-
-/**
  * Expands a referenced type alias when possible.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
  * @param {TsTypeReferenceNode} node
- * @param {TsSourceFile} sf
+ * @param {TsSourceFile} sourceFile
  * @param {Set<string>} seen
  * @returns {string | null}
  */
-function expandReferencedAliasTypeText(ts, checker, node, sf, seen) {
-    const typeNameText = node.typeName.getText(sf).trim();
+function expandReferencedAliasTypeText(checker, program, node, sourceFile, seen) {
+    const typeNameText = node.typeName.getText(sourceFile).trim();
     if (seen.has(typeNameText)) return null;
 
     const symbol = checker.getSymbolAtLocation(node.typeName);
-    const declarations = symbol?.declarations || [];
-    for (const declaration of declarations) {
-        if (!ts.isTypeAliasDeclaration(declaration)) continue;
+    for (const declaration of resolveSymbolDeclarations(symbol, program)) {
+        if (!isTypeAliasDeclaration(declaration)) continue;
 
         const nextSeen = new Set(seen);
         nextSeen.add(typeNameText);
-        const expanded = expandTypeNodeText(ts, checker, declaration.type, sf, nextSeen);
+        const expanded = expandTypeNodeText(
+            checker,
+            program,
+            declaration.type,
+            declaration.getSourceFile(),
+            nextSeen
+        );
         if (expanded) return expanded;
     }
 
@@ -168,232 +151,229 @@ function expandReferencedAliasTypeText(ts, checker, node, sf, seen) {
 }
 
 /**
- * Try to resolve the text representation of a member's type using the checker.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsSourceFile} sf
+ * Expands a type node into a stable text representation, resolving simple aliases when possible.
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
+ * @param {TsNode | undefined} node
+ * @param {TsSourceFile} sourceFile
+ * @param {Set<string>} seen
+ * @returns {string | null}
+ */
+function expandTypeNodeText(checker, program, node, sourceFile, seen = new Set()) {
+    if (!node) return null;
+
+    if (isParenthesizedTypeNode(node)) {
+        const inner = expandTypeNodeText(checker, program, node.type, sourceFile, seen);
+        return inner ? `(${inner})` : null;
+    }
+
+    if (isArrayTypeNode(node)) {
+        const elementText = expandTypeNodeText(checker, program, node.elementType, sourceFile, seen);
+        return elementText ? formatArrayTypeText(elementText) : null;
+    }
+
+    if (isUnionTypeNode(node)) {
+        return expandUnionTypeText(checker, program, node, sourceFile, seen);
+    }
+
+    if (isLiteralTypeNode(node)) {
+        return node.getText(sourceFile).trim();
+    }
+
+    if (isTypeReferenceNode(node)) {
+        const typeNameText = node.typeName.getText(sourceFile).trim();
+        if (
+            (typeNameText === 'Array' || typeNameText === 'ReadonlyArray') &&
+            node.typeArguments?.length === 1
+        ) {
+            return expandArrayReferenceTypeText(checker, program, node, sourceFile, seen);
+        }
+        return expandReferencedAliasTypeText(checker, program, node, sourceFile, seen);
+    }
+
+    return null;
+}
+
+/**
+ * Returns a stable type string for a property-like node.
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
  * @param {TsNode} member
  * @returns {string}
  */
-function getMemberTypeText(ts, checker, sf, member) {
-    if (!member) return 'any';
-
-    const typeNode = getMemberTypeNode(ts, member);
+function getMemberTypeText(checker, program, member) {
+    const sourceFile = member.getSourceFile();
+    const typeNode = getMemberTypeNode(member);
     if (typeNode) {
-        const expandedTypeText = expandTypeNodeText(ts, checker, typeNode, sf);
+        const expandedTypeText = expandTypeNodeText(checker, program, typeNode, sourceFile);
         if (expandedTypeText) return expandedTypeText;
-        const typ = checker.getTypeFromTypeNode(typeNode);
-        return checker.typeToString(typ, member, ts.TypeFormatFlags.NoTruncation);
+        const type = checker.getTypeFromTypeNode(typeNode);
+        return checker.typeToString(type, member, TypeFormatFlags.NoTruncation);
     }
 
-    const typ = checker.getTypeAtLocation(member);
-    return typ ? checker.typeToString(typ, member, ts.TypeFormatFlags.NoTruncation) : 'any';
+    const type = checker.getTypeAtLocation(member);
+    return checker.typeToString(type, member, TypeFormatFlags.NoTruncation);
 }
 
 /**
- * Return JSDoc comment for a member symbol (if any).
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
+ * Returns the name node for a property-like member.
+ * @param {TsNode} member
+ * @returns {TsPropertyName | undefined}
+ */
+function getMemberNameNode(member) {
+    if (isPropertySignatureDeclaration(member) || isPropertyDeclaration(member)) {
+        return member.name;
+    }
+    return undefined;
+}
+
+/**
+ * Returns the symbol for a property-like member.
+ * @param {TsChecker} checker
+ * @param {TsNode} member
+ * @returns {TsSymbol | undefined}
+ */
+function getMemberSymbol(checker, member) {
+    const nameNode = getMemberNameNode(member);
+    return nameNode ? checker.getSymbolAtLocation(nameNode) : undefined;
+}
+
+/**
+ * Returns documentation attached to a member symbol.
+ * @param {TsChecker} checker
  * @param {TsNode} member
  * @returns {string | undefined}
  */
-function getMemberJsDoc(ts, checker, member) {
-    if (!member) return undefined;
-
-    let nameNode;
-    if (ts.isPropertySignature(member) || ts.isPropertyDeclaration(member) || ts.isMethodSignature(member)) {
-        nameNode = member.name;
-    } else {
-        return undefined;
-    }
-
-    const sym = checker.getSymbolAtLocation(nameNode);
-    if (sym) return ts.displayPartsToString(sym.getDocumentationComment(checker)) || undefined;
-    return undefined;
+function getMemberJsDoc(checker, member) {
+    const symbol = getMemberSymbol(checker, member);
+    return symbol ? checker.getDocumentationCommentOfSymbol(symbol) || undefined : undefined;
 }
 
 /**
- * Return a plain string for a `PropertyName` node, or `undefined` when it cannot be resolved.
- * @param {Ts} ts
+ * Returns a plain string for a property name node.
  * @param {TsPropertyName} nameNode
  * @returns {string | undefined}
  */
-function getPropertyNameText(ts, nameNode) {
-    if (ts.isIdentifier(nameNode)) return String(nameNode.escapedText);
-    if (ts.isStringLiteral(nameNode) || ts.isNumericLiteral(nameNode)) return String(nameNode.text);
+function getPropertyNameText(nameNode) {
+    if (isIdentifier(nameNode)) return nameNode.text;
+    if (isStringLiteral(nameNode) || isNumericLiteral(nameNode)) return nameNode.text;
     return undefined;
 }
 
 /**
- * Extract property descriptors from an AST `members` array using a TypeScript `TypeChecker`.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsSourceFile} sf
+ * Extracts property descriptors from AST members.
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
  * @param {readonly TsTypeElement[]} members
  * @returns {DescriptorType[]}
  */
-function propsFromMembersWithChecker(ts, checker, sf, members) {
-    const out = [];
+function propsFromMembers(checker, program, members) {
+    const result = [];
     for (const member of members) {
-        if (!member.name) continue;
-        const propName = getPropertyNameText(ts, member.name);
-        if (!propName) continue;
-        const optional = !!member.questionToken;
-        const typeText = getMemberTypeText(ts, checker, sf, member);
-        const originalTypeText = getMemberTypeNode(ts, member)?.getText(sf).trim() || typeText;
-        const jsDoc = getMemberJsDoc(ts, checker, member);
-        out.push({ name: propName, originalTypeText, typeText, optional, jsDoc });
-    }
-    return out;
-}
-
-/**
- * Resolve a referenced type node (best-effort) and return its property descriptors.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsSourceFile} sf
- * @param {TsTypeReferenceNode} typeRefNode
- * @returns {DescriptorType[]}
- */
-function gatherPropsFromTypeReference(ts, checker, sf, typeRefNode) {
-    if (!typeRefNode || !ts.isTypeReferenceNode(typeRefNode)) return [];
-
-    const resolvedType = checker.getTypeFromTypeNode(typeRefNode);
-    if (!resolvedType) return [];
-
-    const props = resolvedType.getProperties();
-    const out = [];
-    for (const propSym of props) {
-        const name = String(propSym.getName());
+        const nameNode = getMemberNameNode(member);
+        if (!nameNode) continue;
+        const name = getPropertyNameText(nameNode);
         if (!name) continue;
 
-        const docs = ts.displayPartsToString(propSym.getDocumentationComment(checker)) || undefined;
-        const typ = checker.getTypeOfSymbolAtLocation(propSym, propSym.valueDeclaration || sf);
-        const typeText = checker.typeToString(typ, undefined, ts.TypeFormatFlags.NoTruncation);
-        out.push({ name, typeText, optional: false, jsDoc: docs });
+        const typeNode = getMemberTypeNode(member);
+        const symbol = getMemberSymbol(checker, member);
+        result.push({
+            name,
+            originalTypeText: typeNode?.getText(member.getSourceFile()).trim(),
+            typeText: getMemberTypeText(checker, program, member),
+            optional: Boolean(symbol?.flags && symbol.flags & SymbolFlags.Optional),
+            jsDoc: getMemberJsDoc(checker, member)
+        });
     }
-    return out;
+    return result;
 }
 
 /**
- * Given a declaration node (type alias or interface), return its properties using the checker.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsSourceFile} sf
- * @param {TsTypeAliasDeclaration} node
+ * Resolves a referenced type and returns its property descriptors.
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
+ * @param {TsTypeReferenceNode} typeReference
  * @returns {DescriptorType[]}
  */
-function handleTypeAliasNode(ts, checker, sf, node) {
-    const tn = node.type;
-    if (ts.isTypeLiteralNode(tn)) return propsFromMembersWithChecker(ts, checker, sf, tn.members);
-    if (ts.isIntersectionTypeNode(tn)) {
-        const acc = [];
-        for (const part of tn.types) {
-            if (ts.isTypeLiteralNode(part))
-                acc.push(...propsFromMembersWithChecker(ts, checker, sf, part.members));
-            else if (ts.isTypeReferenceNode(part))
-                acc.push(...gatherPropsFromTypeReference(ts, checker, sf, part));
+function gatherPropsFromTypeReference(checker, program, typeReference) {
+    const type = checker.getTypeFromTypeNode(typeReference);
+    const result = [];
+    for (const symbol of type.getProperties()) {
+        const typeAtLocation = checker.getTypeOfSymbolAtLocation(symbol, typeReference);
+        result.push({
+            name: symbol.name,
+            typeText: checker.typeToString(typeAtLocation, typeReference, TypeFormatFlags.NoTruncation),
+            optional: Boolean(symbol.flags & SymbolFlags.Optional),
+            jsDoc: checker.getDocumentationCommentOfSymbol(symbol) || undefined
+        });
+    }
+    return result;
+}
+
+/**
+ * Extracts properties from a matching declaration.
+ * @param {TsChecker} checker
+ * @param {TsProgram} program
+ * @param {TsNode} declaration
+ * @returns {DescriptorType[]}
+ */
+function extractFromDeclaration(checker, program, declaration) {
+    if (isInterfaceDeclaration(declaration)) {
+        return propsFromMembers(checker, program, declaration.members);
+    }
+    if (!isTypeAliasDeclaration(declaration)) return [];
+
+    if (isTypeLiteralNode(declaration.type)) {
+        return propsFromMembers(checker, program, declaration.type.members);
+    }
+    if (isIntersectionTypeNode(declaration.type)) {
+        const result = [];
+        for (const part of declaration.type.types) {
+            if (isTypeLiteralNode(part)) {
+                result.push(...propsFromMembers(checker, program, part.members));
+            } else if (isTypeReferenceNode(part)) {
+                result.push(...gatherPropsFromTypeReference(checker, program, part));
+            }
         }
-        return acc;
+        return result;
     }
     return [];
 }
 
 /**
- * Given a declaration node (type alias or interface), return its properties using the checker.
- * @param {Ts} ts
- * @param {TsTypeChecker} checker
- * @param {TsSourceFile} sf
- * @param {TsTypeAliasDeclaration | TsInterfaceDeclaration} node
- * @returns {DescriptorType[]}
- */
-function extractFromDeclarationWithChecker(ts, checker, sf, node) {
-    if (ts.isTypeAliasDeclaration(node) && node.name) return handleTypeAliasNode(ts, checker, sf, node);
-    if (ts.isInterfaceDeclaration(node) && node.name)
-        return propsFromMembersWithChecker(ts, checker, sf, node.members);
-    return [];
-}
-
-/**
- * Parse a `.types.d.ts` / `.types.ts` file using a TypeScript `Program` + `TypeChecker` and
- * return `DescriptorType[]` for the provided ConfigType name (best-effort).
- * @param {Ts} ts
+ * Parses a ConfigType with TypeScript 7 and returns its property descriptors.
  * @param {string} typesFilePath
  * @param {string} sourceText
  * @param {string | undefined | null} typeName
  * @returns {DescriptorType[]}
  */
-export function parseConfigTypeWithChecker(ts, typesFilePath, sourceText, typeName) {
-    if (!ts || !typesFilePath || !sourceText) return [];
+export function parseConfigTypeWithChecker(typesFilePath, sourceText, typeName) {
+    if (!typesFilePath || !sourceText || !existsSync(typesFilePath)) return [];
 
-    const compilerOptions = {
-        allowJs: true,
-        target: ts.ScriptTarget.ESNext,
-        module: ts.ModuleKind.ESNext,
-        skipLibCheck: true
-    };
+    const api = new API();
+    let program;
+    try {
+        program = api.createProgram([typesFilePath], {
+            allowJs: true,
+            target: ScriptTarget.ESNext,
+            module: ModuleKind.ESNext,
+            skipLibCheck: true
+        });
+        const sourceFile = program.getSourceFile(typesFilePath);
+        if (!sourceFile) return [];
 
-    const cached = PROGRAM_CACHE.get(typesFilePath);
-    let program = null;
-    if (cached && cached.sourceText === sourceText) {
-        PROGRAM_CACHE.delete(typesFilePath);
-        PROGRAM_CACHE.set(typesFilePath, cached);
-        program = cached.program;
-    } else {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename
-        if (!existsSync(typesFilePath)) {
-            return [];
-        }
-        program = ts.createProgram([typesFilePath], compilerOptions);
-
-        PROGRAM_CACHE.set(typesFilePath, { program, sourceText });
-        if (PROGRAM_CACHE.size > MAX_PROGRAM_CACHE) {
-            const oldestKey = PROGRAM_CACHE.keys().next().value;
-            if (typeof oldestKey === 'string') PROGRAM_CACHE.delete(oldestKey);
-        }
-    }
-
-    const checker = program.getTypeChecker();
-    const sf =
-        program.getSourceFile(typesFilePath) ||
-        ts.createSourceFile(typesFilePath, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-    if (!sf) return [];
-
-    /**
-     * Find a declaration by its exact name.
-     * @param {string} nameToFind
-     * @returns {DescriptorType[] | null}
-     */
-    function findByName(nameToFind) {
-        for (const stmt of sf.statements) {
-            if (!ts.isTypeAliasDeclaration(stmt) && !ts.isInterfaceDeclaration(stmt)) continue;
-            const name = stmt.name ? String(stmt.name.escapedText || stmt.name.text) : undefined;
-            if (name === nameToFind) return extractFromDeclarationWithChecker(ts, checker, sf, stmt);
-        }
-        return null;
-    }
-
-    if (typeName) {
-        const res = findByName(typeName);
-        return res || [];
-    }
-
-    /**
-     * Find the first exported `*ConfigType` and return its descriptors.
-     * @returns {DescriptorType[] | null}
-     */
-    function findFirstExportedConfig() {
-        for (const stmt of sf.statements) {
-            if ((ts.isTypeAliasDeclaration(stmt) || ts.isInterfaceDeclaration(stmt)) && stmt.name) {
-                const name = String(stmt.name.escapedText || stmt.name.text);
-                if (/ConfigType$/.test(name)) {
-                    const res = extractFromDeclarationWithChecker(ts, checker, sf, stmt);
-                    if (res && res.length) return res;
-                }
+        const checker = program.getProject().checker;
+        for (const statement of sourceFile.statements) {
+            if (!isTypeAliasDeclaration(statement) && !isInterfaceDeclaration(statement)) continue;
+            const name = statement.name.text;
+            if (typeName ? name === typeName : /ConfigType$/.test(name)) {
+                const descriptors = extractFromDeclaration(checker, program, statement);
+                if (descriptors.length) return descriptors;
             }
         }
-        return null;
+        return [];
+    } finally {
+        program?.dispose();
+        api.close();
     }
-
-    return findFirstExportedConfig() || [];
 }

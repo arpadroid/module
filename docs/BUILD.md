@@ -207,7 +207,7 @@ export default build;
   Main application build configuration
 
 - **`typesBuild`** — `RollupOptions`  
-  TypeScript declaration files build configuration
+  TypeScript declaration build configuration
 
 - **`project`** — `Project`  
   Project instance with build utilities and metadata

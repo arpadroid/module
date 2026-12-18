@@ -1,6 +1,5 @@
 /**
  * @typedef {import('./projectI18n.types.js').I18nFilePayloadType} I18nFilePayloadType
- * @typedef {import('../../../types.js').DependencyPointerType}
  * @typedef {import('../../project.mjs').default} Project
  */
 /* eslint-disable security/detect-non-literal-fs-filename */

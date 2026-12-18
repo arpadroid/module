@@ -29,7 +29,8 @@ const __dirname = dirname(__filename);
 
 /** CEM analyzer output directory. Must match the `outdir` field in custom-elements-manifest.config.js. */
 export const CEM_OUTDIR = '';
-export const USE_TYPES_CHECKER = argv.typesChecker;
+const TYPES_CHECKER_ENV = /^(1|true|yes)$/i.test(process.env.ARPADROID_CEM_TYPES_CHECKER || '');
+export const USE_TYPES_CHECKER = argv.typesChecker ?? (TYPES_CHECKER_ENV || undefined);
 const FORCE_MANIFEST = argv.forceManifest || false;
 
 /////////////////////

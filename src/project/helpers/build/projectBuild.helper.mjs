@@ -323,6 +323,24 @@ export async function buildDependency(project, parentProject, parentConfig) {
 }
 
 /**
+ * Builds dependencies sequentially.
+ * @param {Project[]} projects
+ * @param {Project} project
+ * @param {BuildConfigType} config
+ */
+export async function buildDepsSequential(projects, project, config) {
+    for (const projectToBuild of projects) {
+        try {
+            await buildDependency(projectToBuild, project, config);
+        } catch (err) {
+            log.error(`Failed to build dependency ${logStyle.subject(projectToBuild.name)}`, err);
+            throw err;
+        }
+    }
+    process.env.arpadroid_slim = '';
+}
+
+/**
  * Builds the project dependencies.
  * @param {Project} project
  * @param {BuildConfigType} config
@@ -338,15 +356,7 @@ export async function buildDependencies(project, config) {
         return { promise: undefined };
     }
     process.env.arpadroid_slim = 'true';
-
-    const promises = projects.map(proj =>
-        buildDependency(proj, project, config).catch(err => {
-            log.error(`Failed to build dependency ${logStyle.subject(proj.name)}`, err);
-            return Promise.reject(err);
-        })
-    );
-    const promise = Promise.allSettled(promises).then(() => Promise.resolve());
-    process.env.arpadroid_slim = '';
+    const promise = buildDepsSequential(projects, project, config);
     return { promise, projects };
 }
 

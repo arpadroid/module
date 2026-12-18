@@ -18,7 +18,6 @@ import { hideBin } from 'yargs/helpers';
 /**
  * Rollup plugins.
  */
-import dts from 'unplugin-dts/rollup';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import copy from 'rollup-plugin-copy';
 import gzipPlugin from 'rollup-plugin-gzip';
@@ -110,20 +109,38 @@ export function debugPlugin() {
 }
 
 /**
- * Returns the configuration for the typescript types build.
+ * Creates a Rollup plugin that emits declarations without requiring the TypeScript 6 compiler API.
+ * @param {string} inputFile
+ * @returns {RollupPlugin}
+ */
+export function dts(inputFile = join('.tmp', '.types', 'types.compiled.d.ts')) {
+    const declarationFile = path.resolve(inputFile);
+    return {
+        name: 'typescript7-dts',
+        load(id) {
+            return id === declarationFile ? 'export {};' : null;
+        },
+        renderChunk() {
+            return { code: fs.readFileSync(declarationFile, 'utf8'), map: null };
+        }
+    };
+}
+
+/**
+ * Returns the configuration for the TypeScript declaration build.
  * @returns {RollupOptions}
  */
 export function getTypesBuild() {
-    const typesPath = path.join('src', 'types.d.ts');
-    if (!fs.existsSync(typesPath)) {
-        console.log('typesPath not found');
+    const compiledPath = join('.tmp', '.types', 'types.compiled.d.ts');
+    const sourcePath = join('src', 'types.d.ts');
+    const input = fs.existsSync(compiledPath) ? compiledPath : sourcePath;
+    if (!fs.existsSync(input)) {
         return {};
     }
-    /** @type {RollupOptions} */
     return {
-        input: './src/types.d.ts',
+        input,
         output: { file: join('dist', '@types', 'types.d.ts'), format: 'es' },
-        plugins: [dts()]
+        plugins: [dts(input)]
     };
 }
 

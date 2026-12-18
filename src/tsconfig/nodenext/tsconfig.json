@@ -19,6 +19,9 @@
         "jsx": "react",
         "paths": {
             "@jest/globals": ["../../../node_modules/@jest/globals/build/index.d.ts"],
+            "typescript/ast": ["../../../node_modules/typescript/dist/ast/index.d.ts"],
+            "typescript/ast/is": ["../../../node_modules/typescript/dist/ast/is.d.ts"],
+            "typescript/sync": ["../../../node_modules/typescript/dist/api/sync/api.d.ts"],
             "yargs": ["../../../node_modules/@types/yargs/index.d.ts"],
             "yargs/helpers": ["../../../node_modules/@types/yargs/helpers.d.ts"]
         }
