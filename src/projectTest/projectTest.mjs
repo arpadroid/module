@@ -93,9 +93,9 @@ class ProjectTest {
         if (silent) return;
         log.arpadroid(`/${project.name}`);
 
-        return log.task(project.name, 'Testing project', {
+        return log.task(project.buildConfig?.isDependency ? project.name : '', 'Testing project', {
             icon: '🧪',
-            doneMessage: 'Testing completed, have a nice day! 👽'
+            doneMessage: 'Testing completed, have a nice day! 👽 '
         });
     }
 
@@ -202,7 +202,7 @@ class ProjectTest {
     async testJest(testConfig = {}) {
         console.log('\n');
         log.task(this.project.name, 'Running jest tests  ▰▰▰▱\n', {
-            icon: '🧪',
+            icon: '🧪'
         });
         return await runJestTests(this.project, testConfig);
     }

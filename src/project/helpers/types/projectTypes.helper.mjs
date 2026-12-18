@@ -165,7 +165,7 @@ export async function runFastTsBuild(project, config, opt = {}) {
  */
 export async function checkTypes(project, opt = {}) {
     const { verbose = true } = opt;
-    const logResolve = log.task(project.name, 'Checking types.', {
+    const logResolve = log.task('', 'Checking types.', {
         icon: typescriptStamp,
         doneMessage: 'No type errors found.'
     });
@@ -294,7 +294,7 @@ export async function buildTypes(project, config) {
     }
     const resolveLogPromise =
         !config.isDependency &&
-        log.task(project.name, 'Building types', {
+        log.task('', 'Building types', {
             icon: typescriptStamp,
             doneMessage: 'Types deployed to dist/@types'
         });

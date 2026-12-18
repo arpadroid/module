@@ -316,9 +316,11 @@ export async function buildDependency(project, parentProject, parentConfig) {
     }
     const startTime = new Date().getTime();
     const rv = await project.build(config);
-    const depText = logStyle.muted(logStyle.info(`${project.name}`));
+    let name = project.name;
+    while (name.length < 12) name += ' ';
+    const depText = logStyle.muted(logStyle.info(`${name}`));
     const fileSize = fileSizeLog(project.path + '/dist/arpadroid-' + project.name + '.js');
-    log.task(parentProject.name, `${depText} done. ${fileSize}`, { startTime });
+    log.task('', `${depText} ${fileSize}`, { startTime, icon: '📦' });
     return rv;
 }
 

@@ -91,7 +91,7 @@ export async function compileI18n(project) {
     await addI18nFiles(`${cwd}/src`, project.name, files);
     await deps.forEach(async dep => await addI18nFiles(`${dep.path}/src`, dep.name, files));
     compileI18nFiles(files);
-    log.task(project.name, 'Compiled i18n files.', {
+    log.task('', 'Compiled i18n files.', {
         startTime,
         icon: '🌏'
     });

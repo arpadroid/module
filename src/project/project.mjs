@@ -360,7 +360,7 @@ class Project {
         }
 
         if (!config.slim && config.buildJS) {
-            log.task(this.name, 'Rolling up.', {
+            log.task(config?.isDependency ? this.name : '', 'Rolling up.', {
                 icon: jsStamp,
                 doneMessage: 'Rollup done.',
                 promise
@@ -373,7 +373,7 @@ class Project {
     async runDeferredOperations() {
         const count = this.deferredOperations.length;
         if (!count) return true;
-        log.task(this.name, `Running ${count} deferred operations.`);
+        log.task(this.buildConfig?.isDependency ? this.name : '', `Running ${count} deferred operations.`);
         for (const item of this.deferredOperations) {
             log.task(item.name || this.name, `${item.description}`);
             await item.operation();
@@ -395,8 +395,8 @@ class Project {
         if (!buildConfig.buildDeps) return;
         const { promise, projects } = await buildDependencies(this, buildConfig);
         promise &&
-            log.task(this.name, 'Building dependencies.', {
-                icon: '📦',
+            log.task(buildConfig?.isDependency ? this.name : '', 'Building dependencies.', {
+                icon: '🏗️  ',
                 promise: promise || Promise.reject(),
                 doneMessage: 'Dependencies done.'
             });
@@ -414,7 +414,7 @@ class Project {
         if (!config?.slim) {
             config.logHeading && log.arpadroid(config.logo || this.name);
             const msg = 'Building ' + logStyle.dep(`@arpadroid/${this.name}`) + '.';
-            this.buildLogResolve = log.task(this.name, msg, {
+            this.buildLogResolve = log.task(config?.isDependency ? this.name : '', msg, {
                 icon: '👷',
                 doneMessage: () => {
                     const file = path.join(this.path || '', 'dist', `arpadroid-${this.name}.js`);
@@ -431,7 +431,7 @@ class Project {
      * @returns {Promise<boolean>}
      */
     async cleanBuild(config = {}) {
-        !config?.slim && log.task(this.name, 'Cleaning up.', { icon: '🧹' });
+        !config?.slim && log.task(config?.isDependency ? this.name : '', 'Cleaning up.', { icon: '🧹' });
         if (existsSync(`${this.path}/dist`)) {
             rmSync(`${this.path}/dist`, { recursive: true, force: true });
         }
@@ -532,7 +532,7 @@ class Project {
         }
         this.preprocessRollupConfigs(configs);
         if (!slim) {
-            log.task(this.name, 'Watch mode enabled.', { icon: '👁️  ' });
+            log.task(config?.isDependency ? this.name : '', 'Watch mode enabled.', { icon: '👁️  ' });
         }
         this.watcher = rollupWatch(configs);
         const changedFiles = new Set();
@@ -547,7 +547,7 @@ class Project {
                     resolve(false);
                 }
                 if (event.code === 'BUNDLE_START' && verbose) {
-                    log.task(this.name, 'Bundle started', { icon: '🚀' });
+                    log.task(config?.isDependency ? this.name : '', 'Bundle started', { icon: '🚀' });
                 }
                 callback?.(event);
                 if (event.code === 'END') {
@@ -615,7 +615,7 @@ class Project {
     async handleCloseSignal(signal) {
         try {
             if (!this.buildConfig?.isDependency) {
-                log.task(this.name, 'Shutting down...');
+                log.task(this.buildConfig?.isDependency ? this.name : '', 'Shutting down...');
             }
             await this.close();
         } catch (err) {

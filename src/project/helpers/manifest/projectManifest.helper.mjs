@@ -260,7 +260,7 @@ export async function bundleManifests(project, manifestFile) {
  * @returns {void | undefined | ((value: unknown) => void)}
  */
 export function logManifestBuild(project, mode, manifestFile) {
-    return log.task(project.name, 'Building Custom Elements Manifest', {
+    return log.task(project.buildConfig?.isDependency ? project.name : '', 'Building Custom Elements Manifest', {
         icon: '🧩',
         doneMessage: () => {
             return `Manifest done. ${fileSizeLog(manifestFile)} [mode=${mode}]`;
@@ -292,7 +292,7 @@ export async function buildCustomElementsManifest(project, options = {}, config 
 
     if (bypassCheck !== true && !FORCE_MANIFEST && skipIfExists && existsSync(manifestFile)) {
         const msg = `Manifest exists, skipping build. ${fileSizeLog(manifestFile)}`;
-        log.task(project.name, msg, { icon: '🧩' });
+        log.task(config?.isDependency ? project.name : '', msg, { icon: '🧩' });
         return true;
     }
 
