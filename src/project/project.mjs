@@ -56,6 +56,8 @@ class Project {
         this.watchers = [];
         /** @type {import('rollup').RollupWatcher | undefined} */
         this.watcher = undefined;
+        /** @type {import('child_process').ChildProcess | undefined} */
+        this.typesWatcher = undefined;
         /** @type {I18nFilePayloadType[]} */
         this.i18nFiles = [];
         /** @type {{name: string, description: string, operation: () => Promise<unknown>}[]} */
@@ -592,6 +594,10 @@ class Project {
      * @returns {Promise<void>}
      */
     async close() {
+        if (this.typesWatcher && this.typesWatcher.exitCode === null) {
+            this.typesWatcher.kill();
+            this.typesWatcher = undefined;
+        }
         if (this.watcher) {
             this.watcher.close();
             this.watcher = undefined;

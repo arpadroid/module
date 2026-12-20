@@ -6,6 +6,7 @@ import { existsSync } from 'fs';
 import { spyOn } from 'jest-mock';
 import { getAllDependencies, getDependencies } from '../helpers/build/projectBuild.helper.mjs';
 import { describe, it, expect, beforeAll, afterAll, test, jest } from '@jest/globals';
+import { handleBuildProcess } from '../helpers/types/projectTypes.helper.mjs';
 const cwd = process.cwd();
 
 describe('@arpadroid/module Project Instance', () => {
@@ -117,4 +118,29 @@ describe('@arpadroid/module Project Instance', () => {
     });
 });
 
-describe('Project watch() method', () => {});
+describe('Project watch() method', () => {
+    test('reuses an active type watcher', async () => {
+        const typesWatcher = { exitCode: null };
+        const watchedProject = Object.create(Project.prototype);
+        watchedProject.name = 'watched-project';
+        watchedProject.typesWatcher = typesWatcher;
+
+        await expect(
+            handleBuildProcess(watchedProject, { watch: true }, { args: { watch: true } })
+        ).resolves.toBe(true);
+        expect(watchedProject.typesWatcher).toBe(typesWatcher);
+    });
+
+    test('closes the active type watcher', async () => {
+        const kill = jest.fn();
+        const watchedProject = Object.create(Project.prototype);
+        watchedProject.typesWatcher = { exitCode: null, kill };
+        watchedProject.watcher = undefined;
+        watchedProject.watchers = [];
+
+        await watchedProject.close();
+
+        expect(kill).toHaveBeenCalledTimes(1);
+        expect(watchedProject.typesWatcher).toBeUndefined();
+    });
+});

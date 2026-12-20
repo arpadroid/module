@@ -87,6 +87,10 @@ export function handleBuildProcess(project, config, opt) {
     const { watch } = config;
     const { verbose = false, args = {}, turbo = false } = opt;
 
+    if (watch && project.typesWatcher && project.typesWatcher.exitCode === null) {
+        return Promise.resolve(true);
+    }
+
     return new Promise((resolve, reject) => {
         const child = spawn(getTsBinary(project), prepareArgs(args), {
             cwd: project.path || CWD,
@@ -97,6 +101,14 @@ export function handleBuildProcess(project, config, opt) {
             reject(err);
         });
         if (watch || turbo) {
+            if (watch) {
+                project.typesWatcher = child;
+                child.once('exit', () => {
+                    if (project.typesWatcher === child) {
+                        project.typesWatcher = undefined;
+                    }
+                });
+            }
             child.unref();
             resolve(true);
             return;
