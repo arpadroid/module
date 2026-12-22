@@ -8,6 +8,8 @@
 
 import { argv } from '../project/helpers/build/projectBuild.helper.mjs';
 
+const DEFAULT_BROWSERS = ['chromium', 'firefox', 'webkit'];
+
 /**
  * Normalizes the browsers configuration by splitting a string of browser names into an array of strings.
  * @param {string | string[]} browsers
@@ -33,7 +35,7 @@ export function getCIBrowsers(project) {
         argv.ci_browsers ||
             process.env.CI_BROWSERS ||
             project.config?.test_browsers ||
-            'chromium firefox webkit'
+            DEFAULT_BROWSERS.join(' ')
     );
     const browsers = normalizeBrowsers(ciBrowsers);
     return browsers;

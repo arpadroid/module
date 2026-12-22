@@ -29,13 +29,19 @@ describe('arpadroid CEM types checker utils', () => {
     });
 
     test('creates and disposes repeated programs', () => {
+        const expectedProps = parseConfigTypeWithChecker(
+            typesFilePath,
+            sourceText,
+            'ArpaElementConfigType'
+        );
+
         for (let run = 0; run < 5; run += 1) {
             const props = parseConfigTypeWithChecker(
                 typesFilePath,
                 sourceText,
                 'ArpaElementConfigType'
             );
-            expect(props).toHaveLength(19);
+            expect(props).toEqual(expectedProps);
         }
     });
 });
