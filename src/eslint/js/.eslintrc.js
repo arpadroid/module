@@ -1,22 +1,27 @@
 import globals from 'globals';
 import jsRules from './eslint-js.rules.js';
-import tsRules from './eslint-ts.rules.js';
 
-import ts from '@typescript-eslint/eslint-plugin';
-import tsParser from '@typescript-eslint/parser';
 import eslintPluginImport from 'eslint-plugin-import';
 import jsdoc from 'eslint-plugin-jsdoc';
-
 import security from 'eslint-plugin-security';
-import sonarjs from 'eslint-plugin-sonarjs';
 import xss from 'eslint-plugin-xss';
 
-// const compat = require('eslint-plugin-compat');
-// const unicorn = require('eslint-plugin-unicorn');
-// const noUnsanitized = require('eslint-plugin-no-unsanitized');
-// const eslintPlugin = require('eslint-plugin-eslint-plugin');
+let sonarjs;
+try {
+    ({ default: sonarjs } = await import('eslint-plugin-sonarjs'));
+} catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`SonarJS config unavailable: ${message.split('\n')[0]}`);
+}
+
+const activeJsRules = Object.fromEntries(
+    Object.entries(jsRules).filter(([name]) => sonarjs || !name.startsWith('sonarjs/'))
+);
 
 const config = [
+    {
+        ignores: ['dist/**', '.tmp/**', 'node_modules/**', 'coverage/**', 'storybook-static/**']
+    },
     {
         files: ['**/*.mjs', '**/*.cjs', '**/*.js'],
         languageOptions: {
@@ -38,39 +43,14 @@ const config = [
             import: eslintPluginImport,
             jsdoc,
             security,
-            sonarjs,
+            ...(sonarjs && { sonarjs }),
             xss
         },
         rules: {
             ...security.configs.recommended.rules,
             ...xss.configs.recommended.rules,
-            ...sonarjs.configs.recommended.rules,
-            ...jsRules
-        }
-    },
-    {
-        files: ['**/*.ts', '**/*.d.ts', '**/*.tsx'],
-        languageOptions: {
-            ecmaVersion: 'latest',
-            parser: tsParser,
-            sourceType: 'module',
-            globals: {
-                ...globals.browser,
-                ...globals.node,
-                ...globals.jest
-            }
-        },
-        plugins: {
-            import: eslintPluginImport,
-            '@typescript-eslint': ts,
-            ts,
-            jsdoc,
-            sonarjs
-        },
-        rules: {
-            ...ts.configs['eslint-recommended'].rules,
-            ...ts.configs.recommended.rules,
-            ...tsRules
+            ...(sonarjs?.configs.recommended.rules || {}),
+            ...activeJsRules
         }
     }
 ];

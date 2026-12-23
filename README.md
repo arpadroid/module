@@ -100,6 +100,7 @@ my-project
     "scripts": {
         "build": "arpadroid-build --minify",
         "dev": "arpadroid-build --storybook --watch",
+        "lint": "arpadroid-lint src",
         "test": "arpadroid-test --jest --storybook"
     }
 }
@@ -130,6 +131,7 @@ Then your scripts become even simpler:
 "scripts": {
     "build": "arpadroid-build",
     "dev": "arpadroid-build --watch",
+    "lint": "arpadroid-lint src",
     "test": "arpadroid-test"
 }
 ```

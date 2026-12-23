@@ -28,6 +28,7 @@
         "./storybook/usage": "./src/storybook/addons/usage/components/usage/usage.tsx",
         "./storybook/usageWrapper": "./src/storybook/addons/usage/components/usageWrapper.tsx",
         "./tsconfig": "./tsconfig.json",
+        "./eslint/config": "./src/eslint/js/.eslintrc.js",
         "./vitest/config": "./src/storybook/vitest.config.mjs",
         "./jest/setup": {
             "types": "./src/jest/jest.setup.mjs",
@@ -43,7 +44,8 @@
         "arpadroid-clean": "./scripts/clean-project.mjs",
         "arpadroid-initialize": "./scripts/initialize.mjs",
         "arpadroid-manifest": "./scripts/build-manifest.mjs",
-        "arpadroid-check-types": "./scripts/check-types.mjs"
+        "arpadroid-check-types": "./scripts/check-types.mjs",
+        "arpadroid-lint": "./scripts/lint-project.mjs"
     },
     "types": "./dist/@types/types.compiled.d.ts",
     "type": "module",
@@ -70,6 +72,7 @@
         "build": "node ./scripts/build-project.mjs --minify",
         "clean": "node ./scripts/clean-project.mjs",
         "check:types": "node ./scripts/check-types.mjs",
+        "lint": "node ./scripts/lint-project.mjs",
         "initialize": "node ./scripts/initialize.mjs"
     },
     "repository": {
