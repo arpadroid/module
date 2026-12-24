@@ -35,13 +35,13 @@ describe('@arpadroid/module Project Instance', () => {
     test('getDependencies returns default sort order', () => {
         const deps = project && getDependencies(project, []);
         expect(Array.isArray(deps)).toBe(true);
-        expect(deps?.map(dep => dep.name)).toEqual(['logger', 'style-bun', 'tools-iso', 'tools-node']);
+        expect(deps?.map(dep => dep.name)).toEqual(['logger', 'signals', 'style-bun', 'tools-iso', 'tools-node']);
     });
 
     test('getDependencies accepts options object', () => {
         const deps = project && getDependencies(project, { sort: [] });
         expect(Array.isArray(deps)).toBe(true);
-        expect(deps?.map(dep => dep.name)).toEqual(['logger', 'style-bun', 'tools-iso', 'tools-node']);
+        expect(deps?.map(dep => dep.name)).toEqual(['logger', 'signals', 'style-bun', 'tools-iso', 'tools-node']);
     });
 
     test('getAllDependencies resolves transitive dependencies', async () => {

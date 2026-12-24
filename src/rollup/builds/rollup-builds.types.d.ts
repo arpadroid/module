@@ -8,13 +8,28 @@ import json from '@rollup/plugin-json';
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 import rollupAlias from '@rollup/plugin-alias';
 import terser from '@rollup/plugin-terser';
-import copy from 'rollup-plugin-copy';
 import { ManifestModeType } from '../../project/helpers/manifest/projectManifest.helper.types.js';
 
 type TestMatchContentType = string | string[];
 type TestMatchType = TestMatchContentType | (() => Promise<TestMatchContentType>);
 type StorybookPreviewType = Record<string, unknown>;
 type StorybookOptionsType = object;
+
+type CopyTargetType = Record<string, unknown> & {
+    src: string | readonly string[];
+    dest: string | readonly string[];
+    rename?: string | ((name: string, extension: string, fullPath: string) => string);
+    transform?: (contents: Buffer, name: string) => unknown;
+};
+
+type CopyOptionsType = Record<string, unknown> & {
+    copyOnce?: boolean;
+    copySync?: boolean;
+    flatten?: boolean;
+    hook?: string;
+    targets?: readonly CopyTargetType[];
+    verbose?: boolean;
+};
 
 export type BuildConfigType = {
     aliases?: string[] | AliasType[];
@@ -119,7 +134,7 @@ export type BuildInterface = {
         peerDepsExternal: typeof peerDepsExternal;
         alias: typeof rollupAlias;
         terser: typeof terser;
-        copy: typeof copy;
+        copy: (options?: CopyOptionsType) => Plugin;
         debugPlugin: Plugin;
     };
     output?: OutputOptions | OutputOptions[] | undefined;

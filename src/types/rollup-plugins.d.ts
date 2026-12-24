@@ -28,12 +28,6 @@ declare module '@rollup/plugin-json' {
     export default json;
 }
 
-declare module 'rollupCopy' {
-    import { Plugin } from 'rollup';
-    function copy(config?: Record<string, unknown>): Plugin;
-    export default copy;
-}
-
 declare module '@rollup/plugin-alias' {
     import { Plugin } from 'rollup';
     function alias(config?: Record<string, unknown>): Plugin;

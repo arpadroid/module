@@ -3,6 +3,7 @@
     "version": "0.0.1",
     "description": "Comprehensive build system and development toolkit for JavaScript/TypeScript projects with unified Rollup, Storybook, Jest, and ESLint configuration.",
     "exports": {
+        "./arpadroid.config": "./src/arpadroid.config.js",
         ".": {
             "types": "./dist/@types/types.compiled.d.ts",
             "import": "./src/index.js"
@@ -104,23 +105,18 @@
     },
     "homepage": "https://github.com/arpadroid/module#readme",
     "dependencies": {
-        "@arpadroid/logger": "file:../logger",
-        "@arpadroid/style-bun": "file:../style-bun",
-        "@arpadroid/tools-iso": "file:../tools-iso",
-        "@arpadroid/tools-node": "file:../tools-node"
-    },
-    "peerDependencies": {
-        "@arpadroid/logger": "file:../logger",
-        "@arpadroid/style-bun": "file:../style-bun",
-        "@arpadroid/tools-iso": "file:../tools-iso",
-        "@arpadroid/tools-node": "file:../tools-node"
+        "@arpadroid/logger": "^0.0.2",
+        "@arpadroid/signals": "^0.0.2",
+        "@arpadroid/style-bun": "^0.0.2",
+        "@arpadroid/tools-iso": "^0.0.4",
+        "@arpadroid/tools-node": "^0.0.2"
     },
     "devDependencies": {
-        "@babel/core": "^8.1.8",
-        "@babel/parser": "^8.1.8",
+        "@babel/core": "^8.1.9",
+        "@babel/parser": "^8.1.9",
         "@babel/preset-env": "^8.1.5",
         "@babel/types": "^8.1.8",
-        "@chromatic-com/storybook": "^5.6.1",
+        "@chromatic-com/storybook": "^5.6.2",
         "@custom-elements-manifest/analyzer": "^0.11.0",
         "@jest/globals": "^30.3.0",
         "@rollup/plugin-alias": "^6.1.0",
@@ -131,14 +127,14 @@
         "@rollup/plugin-node-resolve": "^16.1.0",
         "@rollup/plugin-replace": "^6.1.0",
         "@rollup/plugin-terser": "^1.1.0",
-        "@storybook/addon-a11y": "^11.0.7",
-        "@storybook/addon-docs": "^11.0.7",
-        "@storybook/addon-links": "^11.0.7",
-        "@storybook/addon-themes": "^11.0.7",
-        "@storybook/addon-vitest": "^11.0.7",
-        "@storybook/cli": "^11.0.7",
-        "@storybook/react": "^11.0.7",
-        "@storybook/web-components-vite": "^11.0.7",
+        "@storybook/addon-a11y": "^11.1.0",
+        "@storybook/addon-docs": "^11.1.0",
+        "@storybook/addon-links": "^11.1.0",
+        "@storybook/addon-themes": "^11.1.0",
+        "@storybook/addon-vitest": "^11.1.0",
+        "@storybook/cli": "^11.1.0",
+        "@storybook/react": "^11.1.0",
+        "@storybook/web-components-vite": "^11.1.0",
         "@types/aria-query": "^5.0.4",
         "@types/express": "^5.0.6",
         "@types/jest": "^30.0.0",
@@ -148,8 +144,8 @@
         "@types/react-router": "^5.1.20",
         "@types/react-router-dom": "^5.3.3",
         "@types/rollup-plugin-peer-deps-external": "^2.2.6",
-        "@typescript-eslint/eslint-plugin": "^8.76.0",
-        "@typescript-eslint/parser": "^8.76.0",
+        "@typescript-eslint/eslint-plugin": "^8.77.0",
+        "@typescript-eslint/parser": "^8.77.0",
         "@vitest/browser": "^5.1.2",
         "@vitest/browser-playwright": "^5.1.2",
         "@vitest/coverage-v8": "^5.1.2",
@@ -173,8 +169,8 @@
         "eslint-plugin-sonarjs": "^4.2.3",
         "eslint-plugin-unicorn": "^81.0.2",
         "eslint-plugin-xss": "^0.1.12",
-        "glob": "^15.0.5",
-        "globals": "^17.15.0",
+        "glob": "^15.0.10",
+        "globals": "^17.15.1",
         "http-proxy-middleware": "^4.2.2",
         "http-server": "^14.1.1",
         "jest": "^30.5.2",
@@ -188,9 +184,9 @@
         "jsdom": "^29.1.1",
         "lit": "^3.3.3",
         "patch-package": "^8.0.1",
-        "playwright": "^1.66.0",
+        "playwright": "^1.66.1",
         "prettier": "^3.10.3",
-        "rollup": "^5.0.2",
+        "rollup": "^5.2.1",
         "rollup-plugin-copy": "^3.5.0",
         "rollup-plugin-gzip": "^4.2.3",
         "rollup-plugin-peer-deps-external": "^2.2.4",
@@ -201,14 +197,23 @@
         "stylelint-order": "^9.0.0",
         "stylelint-rem-over-px": "^2.0.1",
         "typescript": "^7.1.2",
-        "vite": "^8.4.4",
+        "vite": "^8.4.5",
         "vitest": "^5.1.2",
         "yargs": "^18.2.1"
     },
     "overrides": {
         "@types/jsdom": "^30.0.0",
         "deepmerge-ts": "^8.0.2",
-        "glob": "^15.0.5",
+        "jsdom": "$jsdom",
+        "@jest/reporters": {
+            "glob": "$glob"
+        },
+        "jest-config": {
+            "glob": "$glob"
+        },
+        "jest-runtime": {
+            "glob": "$glob"
+        },
         "eslint-plugin-sonarjs": {
             "minimatch": "^11.0.8"
         },
@@ -216,6 +221,7 @@
             "minimatch": "^11.0.8"
         },
         "test-exclude": {
+            "glob": "$glob",
             "minimatch": "^11.0.8"
         }
     }

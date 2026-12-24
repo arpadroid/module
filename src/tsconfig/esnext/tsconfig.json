@@ -26,7 +26,6 @@
             "../../../node_modules/@arpadroid/module/node_modules/@types"
         ],
         "paths": {
-            "rollup-plugin-copy": ["../../../node_modules/rollup-plugin-copy"],
             "@storybook/web-components-vite": [
                 "../../../node_modules/@storybook/web-components-vite/dist/index.d.ts"
             ],

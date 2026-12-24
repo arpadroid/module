@@ -8,8 +8,12 @@ describe('Bad Project Instance', () => {
     let project;
     /** @type {ReturnType<typeof spyOn>} */
     let errSpy;
+    /** @type {ReturnType<typeof spyOn>} */
+    let warnSpy;
     beforeEach(() => {
         errSpy = spyOn(console, 'error').mockImplementation(() => {});
+        warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+
         project = new Project('non-existent', {});
     });
 
@@ -36,12 +40,21 @@ describe('Bad Project Instance', () => {
         const cfg = await getFileConfig(project);
         expect(cfg).toEqual({});
         expect(errSpy).toHaveBeenCalledWith(
-            expect.stringContaining('Could not find configuration file, looked in the following locations:'),
+            expect.stringContaining('Could not determine path for project non-existent'),
+            expect.objectContaining({ name: 'non-existent', locations: expect.any(Array) })
+        );
+        expect(errSpy).toHaveBeenCalledWith(
+            expect.stringContaining('Project non-existent does not exist'),
+            undefined
+        );
+        expect(warnSpy).toHaveBeenCalledWith(
+            expect.stringContaining('Could not find configuration file'),
             expect.any(Array)
         );
     });
 
     afterEach(() => {
         errSpy.mockRestore();
+        warnSpy.mockRestore();
     });
 });
