@@ -135,7 +135,9 @@ export async function getFileConfig(project) {
     const locations = [configPath, `${project.path}/src/arpadroid.config.js`];
     const configFile = locations.find(location => location && existsSync(location));
     if (!configFile) {
-        log.warning('Could not find configuration file, looked in the following locations:', locations);
+        if (!project.path || !existsSync(project.path)) {
+            log.warning('Could not find configuration file, looked in the following locations:', locations);
+        }
         return Promise.resolve({});
     }
     return await import(configFile).then(mod => mod.default || {});
