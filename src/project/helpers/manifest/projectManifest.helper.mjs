@@ -296,6 +296,17 @@ export async function buildCustomElementsManifest(project, options = {}, config 
         return true;
     }
 
+    const sourcePattern = join(project.path || CWD, 'src', '**', '*.js').replaceAll('\\', '/');
+    const sourceFiles = await glob(sourcePattern, {
+        ignore: ['**/*.stories.*', '**/stories/**', '**/*.test.*', '**/arpadroid.config.js']
+    });
+    if (!sourceFiles.length && existsSync(manifestFile)) {
+        log.task(config?.isDependency ? project.name : '', 'Using published manifest.', {
+            icon: '🧩'
+        });
+        return true;
+    }
+
     const logResolve = logManifestBuild(project, mode, manifestFile);
     await runAnalyzer(project, undefined, mode, debug);
     if (!existsSync(manifestFile)) {

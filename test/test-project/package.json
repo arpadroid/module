@@ -13,16 +13,19 @@
         "clean": "arpadroid-clean"
     },
     "peerDependencies": {
-        "@arpadroid/module": "file:../../",
+        "@arpadroid/i18n": "^1.0.8",
+        "@arpadroid/tools": "^0.1.2",
         "@arpadroid/ui": "^0.0.2",
-        "@arpadroid/tools": "^0.1.0",
-        "@arpadroid/i18n": "^1.0.6"
+        "@arpadroid/signals": "^0.0.2",
+        "@arpadroid/tools-iso": "^0.0.4"
     },
     "devDependencies": {
-        "@arpadroid/module": "file:../../",
+        "@arpadroid/i18n": "^1.0.8",
+        "@arpadroid/module": "file:../..",
+        "@arpadroid/signals": "^0.0.2",
+        "@arpadroid/tools": "^0.1.2",
+        "@arpadroid/tools-iso": "^0.0.4",
         "@arpadroid/ui": "^0.0.2",
-        "@arpadroid/tools": "0.1.0",
-        "@arpadroid/i18n": "^1.0.6",
         "@babel/preset-env": "8.0.2"
     }
 }

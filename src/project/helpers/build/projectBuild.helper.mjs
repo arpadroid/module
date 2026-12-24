@@ -189,9 +189,15 @@ export async function getPackageJson(path = cwd) {
  * @returns {DependencyPointerType[]}
  */
 export function getDependencyPackages(project) {
-    return Object.entries(project.pkg?.peerDependencies ?? {})
-        .filter(([name]) => name.startsWith('@arpadroid/'))
-        .map(([name]) => {
+    const dependencies = {
+        ...(project.pkg?.dependencies ?? {}),
+        ...(project.pkg?.devDependencies ?? {}),
+        ...(project.pkg?.peerDependencies ?? {})
+    };
+    return Object.keys(dependencies)
+        .filter(name => name.startsWith('@arpadroid/'))
+        .sort()
+        .map(name => {
             const depName = name.replace('@arpadroid/', '');
             return {
                 name: depName,
@@ -355,11 +361,15 @@ export async function buildDependencies(project, config) {
     }
     const deps = await getAllDependencies(project);
     const projects = deps.map(dep => dep.project).filter(proj => proj instanceof Project);
-    if (!projects.length) {
-        return { promise: undefined };
+    const buildableProjects = deps
+        .filter(dep => existsSync(`${dep.path}/tsconfig.json`))
+        .map(dep => dep.project)
+        .filter(proj => proj instanceof Project);
+    if (!buildableProjects.length) {
+        return { promise: undefined, projects };
     }
     process.env.arpadroid_slim = 'true';
-    const promise = buildDepsSequential(projects, project, config);
+    const promise = buildDepsSequential(buildableProjects, project, config);
     return { promise, projects };
 }
 

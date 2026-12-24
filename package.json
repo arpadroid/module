@@ -105,13 +105,14 @@
     },
     "homepage": "https://github.com/arpadroid/module#readme",
     "dependencies": {
-        "@arpadroid/logger": "^0.0.2",
-        "@arpadroid/signals": "^0.0.2",
-        "@arpadroid/style-bun": "^0.0.2",
-        "@arpadroid/tools-iso": "^0.0.4",
-        "@arpadroid/tools-node": "^0.0.2"
+        "chokidar": "^6.0.1"
     },
     "devDependencies": {
+        "@arpadroid/tools-iso": "^0.0.4",
+        "@arpadroid/signals": "^0.0.2",
+        "@arpadroid/style-bun": "^0.0.2",
+        "@arpadroid/tools-node": "^0.0.2",
+        "@arpadroid/logger": "^0.0.2",
         "@babel/core": "^8.1.9",
         "@babel/parser": "^8.1.9",
         "@babel/preset-env": "^8.1.5",

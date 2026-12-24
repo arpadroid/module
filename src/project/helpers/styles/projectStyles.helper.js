@@ -87,11 +87,11 @@ export async function getThemeStyleSheets(project, themeName = 'default') {
         project
     });
     deps.forEach(({ project: dep, path }) => {
-        if (!dep || !hasStyles(dep)) return;
-        if (!getThemes(dep).includes(themeName)) return;
-        const file = join(path, 'src', 'themes', themeName, `${themeName}.bundled.css`);
-        if (!existsSync(file)) return;
-        rv.push(file);
+        if (!dep) return;
+        const sourceFile = join(path, 'src', 'themes', themeName, `${themeName}.bundled.css`);
+        const distFile = join(path, 'dist', 'themes', themeName, `${themeName}.min.css`);
+        const file = [sourceFile, distFile].find(candidate => existsSync(candidate));
+        if (file) rv.push(file);
     });
     return rv;
 }
@@ -200,15 +200,17 @@ export async function copyUIAssets(project) {
     const uiProject = PROJECT_STORE.ui;
     const uiPath = uiProject?.path;
     if (!uiPath) return;
-    // Copy fonts
     const fontsPath = join('themes', 'default', 'fonts');
-    const fontSrc = join(uiPath, 'src', fontsPath);
+    const fontSrc = [join(uiPath, 'dist', fontsPath), join(uiPath, 'src', fontsPath)].find(existsSync);
     const fontDest = join(project.path || '', 'dist', fontsPath);
-    cpSync(fontSrc, fontDest, { recursive: true });
-    // Copy material symbols
-    const matSrc = join(uiPath, 'node_modules', 'material-symbols');
+    fontSrc && cpSync(fontSrc, fontDest, { recursive: true });
+    const matSrc = [
+        join(uiPath, 'dist', 'material-symbols'),
+        join(uiPath, 'node_modules', 'material-symbols'),
+        join(uiPath, '..', '..', 'material-symbols')
+    ].find(existsSync);
     const matDest = join(project.path || '', 'dist', 'material-symbols');
-    cpSync(matSrc, matDest, { recursive: true });
+    matSrc && cpSync(matSrc, matDest, { recursive: true });
 }
 
 /**

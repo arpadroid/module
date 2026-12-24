@@ -288,7 +288,7 @@ class Project {
     ///////////////////////////
 
     getInstallCmd() {
-        return `cd ${this.path} && npm install && npm audit fix`;
+        return `cd ${this.path} && npm install --include=peer && npm audit fix --include=peer`;
     }
 
     getUpdateCmd() {
@@ -404,6 +404,23 @@ class Project {
             });
         const response = await promise;
         this.dependencyProjects = projects;
+        for (const dependency of projects || []) {
+            if (
+                existsSync(`${dependency.path}/tsconfig.json`) ||
+                !existsSync(`${dependency.path}/src/arpadroid.config.js`)
+            ) {
+                continue;
+            }
+            const dependencyConfig = await dependency.getBuildConfig(
+                {
+                    slim: true,
+                    isDependency: true,
+                    parent: this.name
+                },
+                false
+            );
+            await buildCustomElementsManifest(dependency, { minify: true }, dependencyConfig);
+        }
         return response;
     }
 

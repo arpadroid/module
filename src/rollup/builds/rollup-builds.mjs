@@ -197,10 +197,15 @@ export function getAliases(projectName, projects = []) {
         ...(projectName !== 'module' ? [copyAlias] : []),
         ...projects.map(dep => {
             if (typeof dep === 'string') {
+                const packagePath = path.join(cwd, 'node_modules', '@arpadroid', dep);
+                const replacement = [
+                    path.join(packagePath, 'src', 'index.js'),
+                    path.join(packagePath, 'dist', `arpadroid-${dep}.js`)
+                ].find(location => fs.existsSync(location));
                 return {
                     // eslint-disable-next-line security/detect-non-literal-regexp
                     find: new RegExp(`^@arpadroid/${dep}$`),
-                    replacement: path.join(cwd, 'node_modules', '@arpadroid', dep, 'src', 'index.js')
+                    replacement: replacement || path.join(packagePath, 'src', 'index.js')
                 };
             }
             return dep;
