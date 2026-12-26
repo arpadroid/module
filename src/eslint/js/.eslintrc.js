@@ -20,7 +20,7 @@ const activeJsRules = Object.fromEntries(
 
 const config = [
     {
-        ignores: ['dist/**', '.tmp/**', 'node_modules/**', 'coverage/**', 'storybook-static/**']
+        ignores: ['dist/**', '.tmp/**', 'node_modules/**', 'coverage/**', 'storybook-static/**', 'test/**/dist/**', 'test/**/.tmp/**']
     },
     {
         files: ['**/*.mjs', '**/*.cjs', '**/*.js'],

@@ -1,0 +1,17 @@
+test/
+src/project/tests/
+src/project/tests/
+src/projectTest/*.test.js
+src/projectTest/*.test.mjs
+**/*.test.js
+**/*.test.mjs
+**/*.test.d.ts
+**/*.test.d.ts.map
+**/*.stories.js
+**/*.stories.d.ts
+**/*.stories.d.ts.map
+.tmp/
+**/.tmp/
+junit.xml
+coverage/
+.storybook/

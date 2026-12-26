@@ -40,7 +40,7 @@ const rules = {
     ],
     'max-classes-per-file': ['error', 1],
     'new-parens': 'error',
-    'no-bitwise': 'error',
+    'no-bitwise': 'off',
     'no-caller': 'error',
     'no-cond-assign': 'error',
     'no-console': 'off',

@@ -1,38 +1,35 @@
-<link rel="stylesheet" href="docs-styles.css">
-
 # README - **_`@arpadroid/module`_**
 
 ![version](https://img.shields.io/badge/version-1.1.0-lightblue)
-![node version](https://img.shields.io/badge/node-%3E%3D16.0.0-lightyellow)
-![npm version](https://img.shields.io/badge/npm-%3E%3D8.0.0-pink)
+![node version](https://img.shields.io/badge/node-%3E%3D22.22.0-lightyellow)
+![npm version](https://img.shields.io/badge/npm-%3E%3D10.9.3-pink)
 
->**_Links:_** 📖 [Build System](docs/BUILD.md) / [CLI](docs/CLI.md) / [API](API.md) | 📝[Changelog](docs/CHANGELOG.md) | 🤝 [Contributing](#contributing)
+>**_Links:_** 📖 [Build System](docs/BUILD.md) / [CLI](docs/CLI.md) / [API](docs/API.md) | 📝 [Changelog](CHANGELOG.md) | 🤝 [Contributing](#contributing)
 
 > A comprehensive build system and development toolkit for JavaScript/TypeScript projects in the Arpadroid ecosystem. This module provides unified configuration and tooling for Rollup, Storybook, TypeScript, Jest, ESLint, and more.
 
 
 
-<!--**_Quick Links:_** [Installation](#-installation) | [Quick Start](#-quick-start) | [Configuration](#-configuration) | [File Outputs](#-file-outputs) | [Advanced Usage](#-advanced-usage) | [Dependencies](#-dependencies-included) | [Arpadroid Ecosystem](#-arpadroid-ecosystem)
--->
-
 ## ✨ Features
 
-🏗️ **Unified Build System** - **Single configuration system** for all build tools with sensitive defaults.  
-📦 **Rollup Integration** - **Optimized bundling** with **tree-shaking** and **minification**  
-🧪 **Testing Suite** - **Jest/Storybook/Playwright** integration with **CI/CD support**  
-📚 **Storybook Ready** - Component documentation and testing platform  
-📝 **ESLint/TypeScript/JSDoc Support** - Code quality and style enforcement; automatic type compilation.  
-🎨 **Style Bundling** - CSS/SCSS bundling and theme support via **@arpadroid/style-bun**  
-🌍 **i18n Support** - Internationalization file bundling
-📊 **Bundle Analysis** - Size analysis and visualization tools
+🏗️ **Unified Build System** - Shared defaults for Rollup, TypeScript, styles, i18n, dependencies, and manifests<br>
+📦 **Rollup Integration** - Library and UI-component builds with peer dependency handling, tree-shaking, and optional minification<br>
+🧪 **Testing Suite** - Jest, Vitest, Storybook browser tests, and Playwright integration<br>
+📚 **Storybook Ready** - Vite-based Web Components configuration, CEM arg-type processing, decorators, and test support<br>
+📝 **Quality Tooling** - ESLint, TypeScript, JSDoc, Prettier, Stylelint, and declaration generation<br>
+🎨 **Style Bundling** - CSS/SCSS theme and asset bundling through `@arpadroid/style-bun`<br>
+🌍 **i18n Support** - Internationalization asset compilation and distribution<br>
+🧩 **Custom Elements** - Custom Elements Manifest generation and Storybook control adaptation
 
 <div id="installation"></div>
 
 ## 📦 Installation
 
 ```bash
-npm install --save-dev @arpadroid/module
+npm install @arpadroid/module
 ```
+
+Node.js 22.22.0 or newer and npm 10.9.3 or newer are required.
 
 ## 🚀 Quick Start
 
@@ -111,18 +108,18 @@ See [`> CLI Reference`](docs/CLI.md) to learn how to configure the build via CLI
 Build and test commands automatically link sibling `@arpadroid` projects and their local dependencies,
 replacing installed copies with workspace symlinks. Projects outside an Arpadroid workspace are unchanged.
 
-### 3. Create a Config File:
+### 3. Create a Config File
 
-For project-specific defaults, create a file at `src/arpadroid.config.js`, and add some configuration:
+For project-specific defaults, create `src/arpadroid.config.js`:
 
 ```javascript
 export default {
+    buildType: 'uiComponent',
     buildStyles: true,
     buildTypes: true,
     buildI18n: true,
-    minify: false,
-    buildType: 'uiComponent'
-    // etc...
+    buildDeps: true,
+    minify: false
 };
 ```
 
@@ -145,46 +142,102 @@ Then your scripts become even simpler:
 npm run build
 ```
 
-## ⚙️ Other Configurations
+## ⚙️ Configuration
 
+The default build configuration enables JavaScript, styles, i18n, dependency builds, and TypeScript declarations. Common overrides include:
 
-### Stylesheet Bundling:
+- `buildType`: `'library'` or `'uiComponent'`
+- `buildJS`, `buildStyles`, `buildI18n`, `buildTypes`, `buildDeps`: enable or skip build stages
+- `minify`, `watch`, `slim`: control output and dependency work
+- `style_patterns`: CSS/SCSS file patterns to include
+- `deps` or `external`: dependency selection and Rollup externals
+- `plugins`, `processBuilds`, `aliases`: add or modify Rollup builds
+- `storybook_port` and `storybook`: configure the Storybook server and test configuration
 
-[@todo]()
+See [Build Configuration](docs/BUILD.md#buildconfigtype) for the full type reference.
 
-### Internationalization (i18n):
+### Storybook
 
-[@todo]()
-### Storybook:
-
-The module provides default Storybook configuration, but you can customize it:
-
-```javascript
-// .storybook/main.js (optional)
-export default {
-    extends: './node_modules/@arpadroid/module/src/storybook/main.ui.js'
-    // Your customizations
-};
-```
-
-[@todo]()
-
-### Jest:
-
-Default Jest configuration is provided, or customize with:
+Use the exported Vite and Web Components configurations as the defaults:
 
 ```javascript
-// jest.config.mjs (optional)
-export default {
-    // Your Jest configuration
-};
+// .storybook/main.tsx
+import config from '@arpadroid/module/storybook/main';
+export default config;
 ```
 
-[@todo]()
+```javascript
+// .storybook/preview.tsx
+import config from '@arpadroid/module/storybook/preview';
+export default config;
+```
+
+Vitest browser tests can use:
+
+```javascript
+// vitest.config.mjs
+import config from '@arpadroid/module/vitest/config';
+export default config;
+```
+
+Jest Node and jsdom configurations are available at `@arpadroid/module/jest/config/node`, `@arpadroid/module/jest/config/jsdom`, and `@arpadroid/module/jest/config`.
+
+## 📦 Package Exports
+
+| Import | Purpose |
+| --- | --- |
+| `@arpadroid/module` | `Project`, build helpers, and the package root API |
+| `@arpadroid/module/arpadroid.config` | Default project build configuration |
+| `@arpadroid/module/types` | Public build configuration and utility types |
+| `@arpadroid/module/storybook/helper` | Storybook test parameters and helper types |
+| `@arpadroid/module/storybook/main` | Shared Storybook Vite main configuration |
+| `@arpadroid/module/storybook/preview` | Shared Web Components preview configuration |
+| `@arpadroid/module/storybook/addons` | Arpadroid Storybook addon helpers |
+| `@arpadroid/module/storybook/middleware` | Storybook middleware configuration |
+| `@arpadroid/module/storybook/manager` | Storybook manager configuration |
+| `@arpadroid/module/storybook/decorators` | Shared preview decorators |
+| `@arpadroid/module/storybook/usage` | Storybook usage addon component |
+| `@arpadroid/module/storybook/usageWrapper` | Usage addon wrapper component |
+| `@arpadroid/module/vitest/config` | Browser and Storybook Vitest configuration |
+| `@arpadroid/module/jest/config` | Shared Jest configuration |
+| `@arpadroid/module/jest/config/node` | Jest Node environment configuration |
+| `@arpadroid/module/jest/config/jsdom` | Jest jsdom environment configuration |
+| `@arpadroid/module/jest/setup` | Jest setup module |
+| `@arpadroid/module/tsconfig` | Shared TypeScript configuration |
+| `@arpadroid/module/eslint/config` | Shared ESLint configuration |
+
+## ⌨️ CLI Commands
+
+| Command | Purpose |
+| --- | --- |
+| `arpadroid-build` | Build JavaScript, styles, i18n, declarations, and dependencies |
+| `arpadroid-test` | Run Jest, Storybook, Vitest, and Playwright tests |
+| `arpadroid-clean` | Remove generated files and reinstall the project |
+| `arpadroid-check-types` | Run the TypeScript type gate |
+| `arpadroid-lint` | Run the shared ESLint configuration |
+| `arpadroid-initialize` | Initialize Arpadroid project configuration |
+| `arpadroid-manifest` | Build a Custom Elements Manifest |
+| `arpadroid-link-projects` | Link sibling Arpadroid workspace projects |
+
+Common build flags include `--minify`, `--watch`, `--storybook`, `--slim`, `--noTypes`, `--style-patterns`, and `--deps`. Common test flags include `--jest`, `--storybook`, `--ci`, `--watch`, `--query`, `--browsers`, and `--port`. See [CLI Reference](docs/CLI.md).
 
 ## 🧑‍💻 Advanced Usage
 
-For advanced scenarios, you can access the `Project` class directly, see [API Reference](docs/API.md#project-class).
+Import the package API for programmatic builds:
+
+```javascript
+import { Project, getBuild } from '@arpadroid/module';
+
+const project = new Project('my-project', {
+    buildType: 'library',
+    buildTypes: true,
+    minify: true
+});
+
+await project.build();
+```
+
+For the complete API, see [API Reference](docs/API.md#project-class).
 
 ## 📂 File Outputs
 
@@ -200,105 +253,34 @@ dist/
 └── i18n/                       # Internationalization files
 ```
 
-<!--
-## 🔌 Integration Examples
-### UI Component Library
+## 📚 Tooling Included
 
-```json
-{
-    "name": "@company/ui-library",
-    "scripts": {
-        "build": "arpadroid-build --minify",
-        "dev": "npm run build -- --storybook --watch",
-        "test": "arpadroid-test --jest --storybook"
-    },
-    "devDependencies": {
-        "@arpadroid/module": "^1.0.0"
-    }
-}
-```
+The package provides the build and test toolchain used by Arpadroid projects:
 
-### Application Project
+- **Rollup** - JavaScript bundling, plugins, external dependencies, gzip output, and tree-shaking
+- **TypeScript** - Declaration compilation and shared project configuration
+- **Babel** - Jest and JavaScript transpilation support
+- **CSS/SCSS tooling** - Theme bundling and asset processing through `@arpadroid/style-bun`
+- **Storybook** - Vite-based Web Components development and browser testing
+- **Vitest and Jest** - Unit and browser test runners
+- **Playwright** - Chromium, Firefox, and WebKit browser testing
+- **ESLint and Stylelint** - Shared lint and style rules
+- **Custom Elements Manifest** - Component metadata generation and Storybook arg-type adaptation
+- **Yargs** - CLI option parsing
 
-```json
-{
-    "name": "@company/web-app",
-    "scripts": {
-        "build": "arpadroid-build --minify",
-        "dev": "npm run build -- --watch",
-        "test": "arpadroid-test --jest"
-    }
-}
-```
--->
+Many of these packages are runtime dependencies of the build tool package and are not limited to local development.
 
-## 📚 Dependencies Included
+### Package Format
 
-The module bundles all necessary development dependencies:
+The package is published as ES modules with TypeScript declarations and `sideEffects: false`. Root and subpath exports are declared in `package.json`; declarations are emitted under `dist/@types` and runtime source remains under `src`.
 
-### Build & Bundling
-
-- **Rollup** - Module bundler with tree-shaking and plugins
-- **Webpack** - Used internally by Storybook for component bundling
-- **Babel** - JavaScript compilation and transpilation
-- **TypeScript** - Type checking and compilation
-
-### Testing & Quality
-
-- **Jest** - Unit testing framework with coverage reports
-- **Playwright** - End-to-end browser testing
-- **ESLint** - Code quality and style enforcement with multiple plugins
-- **Chromatic** - Visual regression testing for Storybook
-
-### Development Tools
-
-- **Storybook** - Component documentation and development platform
-- **PM2** - Process manager for development servers
-- **HTTP Server** - Local development server
-- **Yargs** - Command line argument parsing
-- **Chalk** - Terminal output styling and colors
-
-### CSS Processing
-
-- **SASS/SCSS & LESS** - CSS preprocessing and compilation
-- **LightningCSS** - Fast CSS processing and minification (via style-bun)
-
-### Utilities
-
-- **Glob** - File pattern matching and selection
-- **JSDoc** - Documentation generation from code comments
-- **Lit** - Web components library support
+The install lifecycle is development-aware: source checkouts install Playwright browsers, while consumer installations under `node_modules` skip that setup.
 
 ## 🌟 Arpadroid Ecosystem
 
-This module is the build foundation for the entire @arpadroid ecosystem of packages:
+`@arpadroid/module` is the build foundation for the Arpadroid ecosystem. It supports sibling workspace dependencies by linking local Arpadroid projects during builds and tests while remaining usable in projects outside the workspace.
 
-### Core Modules
-
-- **@arpadroid/tools** - JavaScript utility library with object, node, and HTML helpers
-- **@arpadroid/style-bun** - CSS/SCSS theme bundling and processing system
-
-### UI & Component Libraries
-
-- **@arpadroid/ui** - Core UI components and design system
-- **@arpadroid/forms** - Advanced form components and validation
-- **@arpadroid/lists** - Data list and table components
-- **@arpadroid/navigation** - Navigation and routing components
-- **@arpadroid/messages** - Notification and messaging components
-- **@arpadroid/gallery** - Media gallery and image components
-
-### Services & Infrastructure
-
-- **@arpadroid/services** - Service layer and API utilities
-- **@arpadroid/context** - State management and context providers
-- **@arpadroid/resources** - Resource loading and management
-- **@arpadroid/i18n** - Internationalization and localization
-
-### Applications
-
-- **@arpadroid/application** - Full application framework and starter templates
-
-All @arpadroid modules use this build system for consistent development experience, testing, and deployment across the entire ecosystem.
+The package is commonly used alongside `@arpadroid/tools`, `@arpadroid/style-bun`, UI components, forms, lists, navigation, services, i18n, and application packages.
 
 <div id="contributing"></div>
 
@@ -314,4 +296,4 @@ This project has specific architectural goals. If you'd like to contribute:
 
 ## 📄 License
 
-MIT License - see LICENSE file for details.
+MIT License - see [LICENSE](LICENSE).

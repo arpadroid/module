@@ -11,17 +11,12 @@
         "./types": {
             "types": "./src/types/imports.d.ts"
         },
-        "./storybook/test": {
-            "types": "./src/storybook/exports/test.d.ts",
-            "import": "./src/storybook/exports/test.js"
-        },
         "./storybook/helper": {
             "types": "./src/storybook/helpers/storybook.helper.d.ts",
             "import": "./src/storybook/helpers/storybook.helper.js"
         },
         "./storybook/addons": "./src/storybook/index.mjs",
         "./storybook/main": "./src/storybook/main/main.ui.tsx",
-        "./storybook/preset": "./src/storybook/preset.js",
         "./storybook/preview": "./src/storybook/preview/preview.ui.tsx",
         "./storybook/middleware": "./.storybook/middleware.cjs",
         "./storybook/manager": "./.storybook/manager.jsx",
@@ -40,21 +35,32 @@
         "./jest/config": "./src/jest/jest-global.config.mjs"
     },
     "bin": {
-        "arpadroid-build": "./scripts/build-project.mjs",
-        "arpadroid-test": "./scripts/test-project.mjs",
-        "arpadroid-clean": "./scripts/clean-project.mjs",
-        "arpadroid-initialize": "./scripts/initialize.mjs",
-        "arpadroid-manifest": "./scripts/build-manifest.mjs",
-        "arpadroid-check-types": "./scripts/check-types.mjs",
-        "arpadroid-lint": "./scripts/lint-project.mjs",
-        "arpadroid-link-projects": "./scripts/link-projects.mjs"
+        "arpadroid-build": "scripts/build-project.mjs",
+        "arpadroid-test": "scripts/test-project.mjs",
+        "arpadroid-clean": "scripts/clean-project.mjs",
+        "arpadroid-initialize": "scripts/initialize.mjs",
+        "arpadroid-manifest": "scripts/build-manifest.mjs",
+        "arpadroid-check-types": "scripts/check-types.mjs",
+        "arpadroid-lint": "scripts/lint-project.mjs",
+        "arpadroid-link-projects": "scripts/link-projects.mjs"
     },
     "types": "./dist/@types/types.compiled.d.ts",
     "type": "module",
+    "sideEffects": false,
+    "publishConfig": {
+        "access": "public"
+    },
     "files": [
         "src/",
+        "!src/**/*.test.js",
+        "!src/**/*.test.mjs",
+        "!src/**/*.test.d.ts",
+        "!src/**/*.stories.js",
+        "!src/**/.tmp/**",
         "scripts/",
         "dist/",
+        "!dist/**/*.test.d.ts",
+        "!dist/**/*.stories.d.ts",
         "patches/",
         "README.md",
         "CHANGELOG.md",
@@ -71,7 +77,7 @@
         "t": "npm run test -- --slim",
         "t:w": "npm run test -- --slim --watch",
         "install:project": "node ./scripts/install-projects.mjs",
-        "postinstall": "patch-package && npx playwright install",
+        "postinstall": "node ./scripts/postinstall.mjs",
         "build": "node ./scripts/build-project.mjs --minify",
         "clean": "node ./scripts/clean-project.mjs",
         "check:types": "node ./scripts/check-types.mjs",
@@ -107,9 +113,7 @@
     },
     "homepage": "https://github.com/arpadroid/module#readme",
     "dependencies": {
-        "chokidar": "^6.0.1"
-    },
-    "devDependencies": {
+        "chokidar": "^6.0.1",
         "@arpadroid/tools-iso": "^1.1.0",
         "@arpadroid/signals": "^1.1.0",
         "@arpadroid/style-bun": "^1.1.0",
@@ -123,7 +127,6 @@
         "@custom-elements-manifest/analyzer": "^0.11.0",
         "@jest/globals": "^30.3.0",
         "@rollup/plugin-alias": "^6.1.0",
-        "@rollup/plugin-babel": "^7.2.1",
         "@rollup/plugin-html": "^2.1.0",
         "@rollup/plugin-json": "^6.2.0",
         "@rollup/plugin-multi-entry": "^7.2.0",

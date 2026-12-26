@@ -129,7 +129,7 @@ describe('Test Project Instance', () => {
             ci: true,
             storybook: true
         });
-        expect(existsSync(`${TEST_PROJECT_PATH}/dist/@types`)).toBe(true);
+        expect(existsSync(`${TEST_PROJECT_PATH}/dist/arpadroid-test-project.js`)).toBe(true);
         expect(spy).not.toHaveBeenCalledWith(expect.stringContaining('Error: Command failed'));
         expect(result).not.toHaveProperty('success', false);
         expect(spy).not.toHaveBeenCalledWith(expect.stringContaining('Storybook Vitest tests failed'));

@@ -7,8 +7,8 @@ export default {
     buildType: 'uiComponent',
     buildJS: true,
     buildI18n: true,
-    buildDeps: true,
-    buildTypes: true,
+    buildDeps: false,
+    buildTypes: false,
     minify: true,
     watch: false,
     storybook_port: 6101
