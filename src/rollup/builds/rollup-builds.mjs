@@ -31,6 +31,7 @@ import Project from '../../project/project.mjs';
 import { getProjectInstance } from '../../project/projectStore.mjs';
 import { sendJsRefresh } from '../../storybook/vite/plugins/refreshPlugin.js';
 import { manifestWatchPlugin } from '../../project/helpers/manifest/projectManifest.helper.mjs';
+import watchDeps from '../plugins/watchDeps.mjs';
 
 /** @type {ProjectCliArgsType} */
 const argv = yargs(hideBin(process.argv)).parseSync() || {};
@@ -173,19 +174,37 @@ export function getInput(project, config = {}) {
 }
 
 /**
+ * Returns locally linked Arpadroid packages with source entry points.
+ * @param {string} projectPath
+ * @returns {string[]}
+ */
+function getLocalProjects(projectPath) {
+    const dependencyPath = path.join(projectPath, 'node_modules', '@arpadroid');
+    if (!fs.existsSync(dependencyPath)) return [];
+    return fs
+        .readdirSync(dependencyPath, { withFileTypes: true })
+        .filter(
+            entry =>
+                entry.isSymbolicLink() &&
+                fs.existsSync(path.join(dependencyPath, entry.name, 'src', 'index.js'))
+        )
+        .map(entry => entry.name);
+}
+
+/**
  * Returns the aliases for the project dependencies.
- * Bare `@arpadroid/<dep>` imports are mapped to the dependency source; sub-paths are left untouched.
+ * Bare `@arpadroid/<dep>` imports are mapped to a dependency entry; sub-paths are left untouched.
  * @param {string} [projectName]
  * @param {(string | AliasType)[]} projects
+ * @param {{ watch?: boolean, projectPath?: string }} [options]
  * @returns {RollupPlugin | undefined}
  */
-export function getAliases(projectName, projects = []) {
-    if (!Array.isArray(projects)) {
-        logError('Invalid projects configuration, expecting an array instead got: ', projects);
-    }
+export function getAliases(projectName, projects = [], options = {}) {
+    const { watch = false, projectPath = cwd } = options;
+    const localProjects = watch ? getLocalProjects(projectPath) : [];
     const projectAlias = {
         find: `@arpadroid/${projectName}`,
-        replacement: path.resolve(path.join('src', 'index.js'))
+        replacement: path.join(projectPath, 'src', 'index.js')
     };
     const copyAlias = {
         find: 'rollup-plugin-copy',
@@ -195,9 +214,9 @@ export function getAliases(projectName, projects = []) {
     const aliases = [
         ...(projectName ? [projectAlias] : []),
         ...(projectName !== 'module' ? [copyAlias] : []),
-        ...projects.map(dep => {
+        ...[...new Set([...projects, ...localProjects])].map(dep => {
             if (typeof dep === 'string') {
-                const packagePath = path.join(cwd, 'node_modules', '@arpadroid', dep);
+                const packagePath = path.join(projectPath, 'node_modules', '@arpadroid', dep);
                 const replacement = [
                     path.join(packagePath, 'src', 'index.js'),
                     path.join(packagePath, 'dist', `arpadroid-${dep}.js`)
@@ -229,7 +248,7 @@ export function getSlimPlugins(project, config = {}) {
     /** @type {(RollupPlugin | undefined)[]} */
     const plugins = [
         peerDepsExternal(),
-        getAliases(parent, aliases),
+        getAliases(parent, aliases, { watch: config.watch, projectPath: project.path || cwd }),
         nodeResolve({ browser: true, preferBuiltins: false })
     ];
     if (deps && deps.length > 0 && config.requireDeps) {
@@ -295,7 +314,10 @@ export function getFatPlugins(project, config) {
     /** @type {(RollupPlugin  | any)[]} */
     const plugins = [
         // Must precede nodeResolve, otherwise deps resolve to their dist and get bundled and watched.
-        getAliases(project.name, [...new Set([...aliases, ...deps])]),
+        getAliases(project.name, [...new Set([...aliases, ...deps])], {
+            watch: config.watch,
+            projectPath: project.path || cwd
+        }),
         nodeResolve({ browser: true, preferBuiltins: false }),
         terser({
             keep_classnames: false
@@ -323,6 +345,7 @@ export function getPlugins(project, config) {
         ...(slim ? getSlimPlugins(project, config) : getFatPlugins(project, config)),
         gzipPlugin(),
         manifestWatchPlugin(project),
+        ...(config.watch ? [watchDeps(project)] : []),
         ...plugins
     ].filter(Boolean);
 }
@@ -377,7 +400,12 @@ export function getBuildDefaults(project, config) {
         plugins: getPlugins(project, config),
         external: getExternal(config),
         output,
-        treeshake: true
+        treeshake: true,
+        watch: {
+            chokidar: {
+                followSymlinks: true
+            }
+        }
     };
 }
 

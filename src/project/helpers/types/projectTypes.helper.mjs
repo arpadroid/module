@@ -274,6 +274,9 @@ export async function compileTypeDeclarations(project, config, opt = {}) {
 export async function addEntryTypesFile(project) {
     const base = `${project.path}/.tmp/.types`;
     const indexFile = existsSync(`${base}/index.d.ts`) ? `${base}/index.d.ts` : `${base}/index.d.mts`;
+    if (!existsSync(indexFile) || !existsSync(`${base}/types.d.ts`)) {
+        return false;
+    }
     const indexContents = readFileSync(indexFile, 'utf8');
     const typesContents = readFileSync(`${project.path}/.tmp/.types/types.d.ts`, 'utf8');
     const file = `${project.path}/.tmp/.types/types.compiled.d.ts`;
@@ -285,13 +288,19 @@ export async function addEntryTypesFile(project) {
 /**
  * Copies the directory .types to dist/@types.
  * @param {Project} project
+ * @returns {Promise<boolean>}
  */
 export async function distTypes(project) {
+    const sourceTypesPath = `${project.path}/.tmp/.types`;
+    if (!existsSync(sourceTypesPath)) {
+        return false;
+    }
     const typesPath = join(project.path + '/dist', '@types');
     if (!existsSync(typesPath)) {
         mkdirSync(typesPath, { recursive: true });
     }
-    cpSync(`${project.path}/.tmp/.types`, typesPath, { recursive: true });
+    cpSync(sourceTypesPath, typesPath, { recursive: true });
+    return true;
 }
 
 /**

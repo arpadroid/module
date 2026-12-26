@@ -1,3 +1,4 @@
+/* eslint-disable security/detect-non-literal-fs-filename */
 import {
     isSlim,
     shouldWatch,
@@ -5,10 +6,17 @@ import {
     getBuildConfig,
     getInput,
     getExternal,
-    getBuild
+    getBuild,
+    getFatPlugins,
+    getSlimPlugins,
+    getAliases
 } from './rollup-builds.mjs';
 import Project from '../../project/project.mjs';
+import watchDeps from '../plugins/watchDeps.mjs';
+import { rollup } from 'rollup';
 import path from 'path';
+import fs from 'node:fs';
+import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, jest } from '@jest/globals';
 
 const TEST_PROJECT_PATH = path.join(process.cwd(), 'src/test/test-project');
@@ -113,10 +121,13 @@ describe('rollup-builds', () => {
             expect(getInput(project, { slim: false })).toBe('src/index.js');
         });
 
-        it('should return array with deps for fat build', () => {
-            const input = getInput(project, { slim: false, deps: ['ui'] });
-            expect(Array.isArray(input)).toBe(true);
-            expect(input[0]).toBe('src/index.js');
+        it.each([
+            { watch: false },
+            { watch: true }
+        ])('should include explicitly configured peer dependencies when watch is $watch', config => {
+            const input = getInput(project, { slim: false, deps: ['ui'], ...config });
+
+            expect(input).toEqual(['src/index.js', 'node_modules/@arpadroid/ui/src/index.js']);
         });
 
         it('should filter non-existent dependencies', () => {
@@ -139,6 +150,118 @@ describe('rollup-builds', () => {
 
             expect(external).toContain('@arpadroid/context');
             expect(external).toContain('@arpadroid/ui');
+        });
+    });
+
+    describe('getFatPlugins', () => {
+        it('should bundle peer dependencies outside watch mode', () => {
+            const project = new Project('test-project', { path: TEST_PROJECT_PATH });
+            const plugins = getFatPlugins(project, {});
+
+            expect(plugins.some(plugin => plugin?.name === 'peer-deps-external')).toBe(false);
+        });
+
+        it('should bundle peer dependencies in watch mode', () => {
+            const project = new Project('test-project', { path: TEST_PROJECT_PATH });
+            const plugins = getFatPlugins(project, { watch: true });
+
+            expect(plugins.some(plugin => plugin?.name === 'peer-deps-external')).toBe(false);
+        });
+
+        it('bundles configured dependencies and their shared peers', async () => {
+            const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'arpa-fat-build-'));
+            const formsPath = path.join(projectPath, 'node_modules', '@arpadroid', 'forms', 'src');
+            const toolsPath = path.join(projectPath, 'node_modules', '@arpadroid', 'tools');
+            fs.mkdirSync(formsPath, { recursive: true });
+            fs.mkdirSync(toolsPath, { recursive: true });
+            fs.writeFileSync(
+                path.join(formsPath, 'index.js'),
+                "import { shared } from '@arpadroid/tools'; globalThis.formDependency = shared;"
+            );
+            fs.writeFileSync(path.join(toolsPath, 'package.json'), JSON.stringify({ main: 'index.js' }));
+            fs.writeFileSync(path.join(toolsPath, 'index.js'), "export const shared = 'bundled-peer';");
+            const entry = path.join(projectPath, 'entry.js');
+            fs.writeFileSync(
+                entry,
+                "import '@arpadroid/forms'; import { shared } from '@arpadroid/tools'; globalThis.listDependency = shared;"
+            );
+
+            try {
+                const project = /** @type {Project} */ (
+                    /** @type {unknown} */ ({ name: 'test-project', path: projectPath })
+                );
+                const bundle = await rollup({
+                    input: entry,
+                    plugins: getFatPlugins(project, { deps: ['forms'] })
+                });
+                const { output } = await bundle.generate({ format: 'es' });
+                expect(output[0].imports).toEqual([]);
+                expect(output[0].code).toContain('bundled-peer');
+                expect(output[0].code).toContain('formDependency');
+                await bundle.close();
+            } finally {
+                fs.rmSync(projectPath, { recursive: true, force: true });
+            }
+        });
+
+        it('continues to externalize peer dependencies in slim builds', () => {
+            const project = new Project('test-project', { path: TEST_PROJECT_PATH });
+            expect(getSlimPlugins(project, {}).some(plugin => plugin?.name === 'peer-deps-external')).toBe(true);
+        });
+    });
+
+    describe('getAliases', () => {
+        it('aliases symlinked local package sources in watch mode only', async () => {
+            const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'arpa-local-alias-'));
+            const packageDirectory = path.join(projectPath, 'node_modules', '@arpadroid');
+            const packageLink = path.join(packageDirectory, 'local-package');
+            const localPackage = path.join(projectPath, 'local-package');
+            fs.mkdirSync(path.join(localPackage, 'src'), { recursive: true });
+            fs.writeFileSync(path.join(localPackage, 'src', 'index.js'), 'export {};');
+            fs.mkdirSync(packageDirectory, { recursive: true });
+            fs.symlinkSync(localPackage, packageLink, 'dir');
+
+            try {
+                const resolve = async (/** @type {string} */ id) => ({ id });
+                const watchAliases = getAliases('consumer', [], { watch: true, projectPath });
+                const productionAliases = getAliases('consumer', [], { watch: false, projectPath });
+                const resolveImport = async (/** @type {any} */ plugin) => {
+                    const hook = /** @type {any} */ (plugin?.resolveId);
+                    const handler = typeof hook === 'function' ? hook : hook?.handler;
+                    return handler?.call({ resolve }, '@arpadroid/local-package');
+                };
+                const watched = await resolveImport(watchAliases);
+                const production = await resolveImport(productionAliases);
+
+                expect(watched).toMatchObject({ id: path.join(packageLink, 'src', 'index.js') });
+                expect(production).toBeNull();
+            } finally {
+                fs.rmSync(projectPath, { recursive: true, force: true });
+            }
+        });
+    });
+
+    describe('watchDeps', () => {
+        it('should watch nested files from source-exported dependencies', () => {
+            /** @type {string[]} */
+            const watchedFiles = [];
+            const dependencyPath = path.join(process.cwd(), '..', 'signals');
+            const project = /** @type {any} */ ({
+                getDependencies: () => [{ name: 'signals', path: dependencyPath }]
+            });
+            const plugin = watchDeps(project);
+            const buildEnd = plugin.buildEnd;
+            if (typeof buildEnd === 'function') {
+                buildEnd.call(
+                    /** @type {any} */ ({
+                        addWatchFile: (/** @type {string} */ file) => watchedFiles.push(file)
+                    })
+                );
+            }
+
+            expect(watchedFiles).toContain(
+                path.join(dependencyPath, 'src', 'observerTool', 'observerTool.js')
+            );
         });
     });
 

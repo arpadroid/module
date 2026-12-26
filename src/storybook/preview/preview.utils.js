@@ -45,7 +45,7 @@ export function updateJS(payload) {
     const update = /** @type {{ projectName?: string } | undefined} */ (payload);
     const projectName = update?.projectName;
     /** @type {HTMLScriptElement | null} */
-    const script = document.querySelector(`script[type="module"][src^="/arpadroid-${projectName || ''}"]`);
+    const script = document.querySelector(`script[type="module"][src$="/arpadroid-${projectName || ''}.js"]`);
     if (!projectName || script) {
         window.location.reload();
     }

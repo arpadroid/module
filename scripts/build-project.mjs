@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-import { getProjectCI, shouldLogHeading } from '../src/project/projectStore.mjs';
+import { linkProjects } from '../src/project/helpers/linkProjects.mjs';
+
+linkProjects();
+const { getProjectCI, shouldLogHeading } = await import('../src/project/projectStore.mjs');
 
 process.setMaxListeners(30);
 

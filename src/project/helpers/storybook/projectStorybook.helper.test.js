@@ -3,6 +3,7 @@ import { spyOn } from 'jest-mock';
 import Project from '../../project.mjs';
 import { TEST_PROJECT_PATH } from '../../tests/projectTest.util.mjs';
 import { getStorybookCmd, getStorybookConfigPath, runStorybook } from './projectStorybook.helper.js';
+import { previewHead } from '../../../storybook/main/main.helper.js';
 import { describe, expect, beforeAll, test } from '@jest/globals';
 describe('Project Storybook Helper', () => {
     /** @type {Project} */
@@ -41,6 +42,15 @@ describe('Project Storybook Helper', () => {
         expect(cmd.includes('--host localhost')).toBe(true);
         expect(cmd.endsWith(' --open')).toBe(true);
         expect(getStorybookCmd(project, 5000, false).includes(' --open')).toBe(false);
+    });
+
+    test('serves the preview bundle through Vite in development and statically in production', async () => {
+        const development = /** @type {any} */ ({ configType: 'DEVELOPMENT' });
+        const production = /** @type {any} */ ({ configType: 'PRODUCTION' });
+        expect(await previewHead('', development, project)).toContain(
+            `src="/@fs/${project.path}/dist/arpadroid-test-project.js"`
+        );
+        expect(await previewHead('', production, project)).toContain('src="/arpadroid-test-project.js"');
     });
 
     test('Calls runStorybook without a port and does not execute', async () => {

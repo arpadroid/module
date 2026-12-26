@@ -60,7 +60,8 @@ const resolutions = {
     '@storybook/addon-docs/blocks': join(addonDocsPath, 'blocks.js'),
     '@mdx-js/react': join(modulesRoot, '@mdx-js', 'react', 'index.js'),
     'storybook/preview-api': join(storybookPath, 'preview-api', 'index.js'),
-    'aria-query': join(modulesRoot, 'aria-query', 'lib', 'index.js')
+    'aria-query': join(modulesRoot, 'aria-query', 'lib', 'index.js'),
+    'axe-core': join(modulesRoot, 'axe-core', 'axe.js')
 };
 
 /**

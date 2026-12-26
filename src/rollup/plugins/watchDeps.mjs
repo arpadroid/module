@@ -1,8 +1,24 @@
+/* eslint-disable security/detect-non-literal-fs-filename */
 import chalk from 'chalk';
-import { existsSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
+import { join } from 'path';
+
+const DEBUG = false;
 
 /**
- * Watches for changes in the project's dependencies and rebuilds the styles.
+ * @param {string} directory
+ * @returns {string[]}
+ */
+function getFiles(directory) {
+    if (!existsSync(directory)) return [];
+    return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+        const filePath = join(directory, entry.name);
+        return entry.isDirectory() ? getFiles(filePath) : [filePath];
+    });
+}
+
+/**
+ * Watches for changes in the project's dependencies and rebuilds the bundle.
  * @param {import('../../project/project.mjs').default} project
  * @returns {import('rollup').Plugin}
  */
@@ -10,13 +26,13 @@ export default function watchDeps(project) {
     return {
         name: 'watch-deps',
         buildEnd() {
-            const deps = project.getDependencies();
-            deps.forEach(dep => {
-                const filePath = `node_modules/@arpadroid/${dep}/dist/arpadroid-${dep}.js`;
-                // eslint-disable-next-line security/detect-non-literal-fs-filename
-                if (existsSync(filePath)) {
-                    console.log(chalk.yellow.bold('watching'), filePath);
-                    this.addWatchFile(filePath);
+            project.getDependencies().forEach(({ name, path }) => {
+                const distFile = join(path, 'dist', `arpadroid-${name}.js`);
+                const sourceFiles = getFiles(join(path, 'src'));
+                const files = sourceFiles.length ? sourceFiles : existsSync(distFile) ? [distFile] : [];
+                files.forEach(file => this.addWatchFile(file));
+                if (DEBUG && files.length) {
+                    console.log(chalk.yellow.bold('watching'), path, `(${files.length} files)`);
                 }
             });
         }

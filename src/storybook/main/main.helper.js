@@ -235,6 +235,9 @@ export async function previewHead(head = '', options, project = getProject()) {
     await project.promise;
     const config = await project.getBuildConfig();
     const fn = config?.storybook?.previewHead;
+    const bundlePath = options.configType === 'PRODUCTION'
+        ? `/arpadroid-${project.name}.js`
+        : `/@fs/${join(project.path || cwd, 'dist', `arpadroid-${project.name}.js`)}`;
     const content =
         (typeof fn === 'function' && fn(head, options, project)) ||
         html`<link rel="preload" href="/i18n/en.json" as="fetch" type="application/json" crossorigin />
@@ -254,7 +257,7 @@ export async function previewHead(head = '', options, project = getProject()) {
                 disabled
                 onerror="this.remove()"
             />
-            <script type="module" src="/arpadroid-${project.name}.js" onerror="this.remove()"></script> `;
+            <script type="module" src="${bundlePath}" onerror="this.remove()"></script> `;
     return `${head || ''}${content}`;
 }
 

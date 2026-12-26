@@ -1,6 +1,6 @@
 {
     "name": "@arpadroid/module",
-    "version": "0.0.1",
+    "version": "1.1.0",
     "description": "Comprehensive build system and development toolkit for JavaScript/TypeScript projects with unified Rollup, Storybook, Jest, and ESLint configuration.",
     "exports": {
         "./arpadroid.config": "./src/arpadroid.config.js",
@@ -46,7 +46,8 @@
         "arpadroid-initialize": "./scripts/initialize.mjs",
         "arpadroid-manifest": "./scripts/build-manifest.mjs",
         "arpadroid-check-types": "./scripts/check-types.mjs",
-        "arpadroid-lint": "./scripts/lint-project.mjs"
+        "arpadroid-lint": "./scripts/lint-project.mjs",
+        "arpadroid-link-projects": "./scripts/link-projects.mjs"
     },
     "types": "./dist/@types/types.compiled.d.ts",
     "type": "module",
@@ -56,6 +57,7 @@
         "dist/",
         "patches/",
         "README.md",
+        "CHANGELOG.md",
         "LICENSE"
     ],
     "engines": {
@@ -108,11 +110,11 @@
         "chokidar": "^6.0.1"
     },
     "devDependencies": {
-        "@arpadroid/tools-iso": "^0.0.4",
-        "@arpadroid/signals": "^0.0.2",
-        "@arpadroid/style-bun": "^0.0.2",
-        "@arpadroid/tools-node": "^0.0.2",
-        "@arpadroid/logger": "^0.0.2",
+        "@arpadroid/tools-iso": "^1.1.0",
+        "@arpadroid/signals": "^1.1.0",
+        "@arpadroid/style-bun": "^1.1.0",
+        "@arpadroid/tools-node": "^1.1.0",
+        "@arpadroid/logger": "^1.1.0",
         "@babel/core": "^8.1.9",
         "@babel/parser": "^8.1.9",
         "@babel/preset-env": "^8.1.5",

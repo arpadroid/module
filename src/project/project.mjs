@@ -266,7 +266,7 @@ class Project {
     async clean(opt = {}) {
         const { reInstall = true, reBuild = false } = opt;
         log.arpadroid(this.name);
-        const logResolve = await log.task(this.name, 'Cleaning up project build files and caches.', {
+        const logResolve = await log.task('', 'Cleaning up project build files and caches.', {
             icon: '🧹',
             doneMessage: 'Clean-up complete.'
         });
@@ -296,7 +296,7 @@ class Project {
     }
 
     async install() {
-        log.task(this.name, 'Installing project 📦 ▰▱▱▱');
+        log.task('', 'Installing project 📦 ▰▱▱▱');
         return spawnSync(this.getInstallCmd(), { shell: true, stdio: 'inherit' });
     }
 
