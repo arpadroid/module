@@ -9,6 +9,7 @@ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { getProject } from '../project/projectStore.mjs';
 import { getStorybookCmd, getStorybookPort } from '../project/helpers/storybook/projectStorybook.helper.js';
 import { getStorybookConfigPath } from '../project/helpers/storybook/projectStorybook.helper.js';
+import { getSetupFilePathAliases } from './main/main.helper.js';
 import { getBrowsersConfig } from './vitest.helper.js';
 import { getAlias } from './main/mainResolutions.js';
 
@@ -19,6 +20,7 @@ const projectPath = project.path || process.cwd();
 const localWorkspaceRoot = dirname(moduleRoot);
 const usesLocalModule = projectPath.startsWith(`${localWorkspaceRoot}${sep}`);
 const port = await getStorybookPort(project);
+const setupFileAliases = getSetupFilePathAliases();
 const moduleRootPlugin = /** @type {any} */ ({
     name: 'arpadroid-storybook-module-root',
     enforce: 'post',
@@ -34,6 +36,11 @@ const moduleRootPlugin = /** @type {any} */ ({
     },
     /** @param {{ project: VitestTestProject, vitest: import('vitest/node').Vitest }} context */
     configureVitest({ project: vitestProject, vitest }) {
+        vitestProject.config.setupFiles = vitestProject.config.setupFiles.map(
+            file =>
+                setupFileAliases.find(({ find }) => typeof find !== 'string' && find.test(file))
+                    ?.replacement || file
+        );
         const watchRoot = usesLocalModule ? localWorkspaceRoot : vitestProject.config.root;
         vitest.vite.watcher.add(watchRoot);
     }

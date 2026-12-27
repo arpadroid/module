@@ -7,20 +7,32 @@ import { spawnSync } from 'child_process';
 import { realpathSync } from 'fs';
 
 const dryRun = process.argv.includes('--dry-run');
-const framework = getProject(undefined, undefined, { throwError: true });
-await framework.promise;
-await framework.getBuildConfig();
+const project = getProject(undefined, undefined, { throwError: true });
+await project.promise;
+await project.getBuildConfig();
 
-const dependencies = getDependencies(framework);
+const dependencies = getDependencies(project);
 const projects = dependencies.map(dependency => ({
     name: dependency.name,
     path: realpathSync(dependency.path)
 }));
 
-log.info(`Installing projects: ${projects.map(project => project.name).join(', ')}`);
+projects.push({ name: project.name, path: realpathSync(project.path) });
+
+log.arpadroid(project.name);
+const logResolve = await log.task(
+    '',
+    `Installing projects: ${projects.map(project => project.name).join(', ')}`,
+    {
+        icon: '⬇️',
+        doneMessage: 'Installations complete.'
+    }
+);
+
 if (dryRun) process.exit(0);
 
 for (const project of projects) {
+    log.task(project.name, 'installing... \n');
     const result = spawnSync('npm', ['install', '--include=peer'], {
         cwd: project.path,
         stdio: 'inherit'
@@ -29,3 +41,4 @@ for (const project of projects) {
     if (result.status !== 0) process.exit(result.status || 1);
 }
 
+logResolve();

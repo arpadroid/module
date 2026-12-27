@@ -7,19 +7,32 @@ import { spawnSync } from 'child_process';
 import { realpathSync } from 'fs';
 
 const dryRun = process.argv.includes('--dry-run');
-const framework = getProject(undefined, undefined, { throwError: true });
-await framework.promise;
-await framework.getBuildConfig();
+const project = getProject(undefined, undefined, { throwError: true });
+await project.promise;
+await project.getBuildConfig();
 
-const projects = getDependencies(framework).map(dependency => ({
+const projects = getDependencies(project).map(dependency => ({
     name: dependency.name,
     path: realpathSync(dependency.path)
 }));
 
-log.info(`Cleaning projects: ${projects.map(project => project.name).join(', ')}`);
+projects.push({ name: project.name, path: realpathSync(project.path) });
+
+log.arpadroid(project.name);
+
+const logResolve = await log.task(
+    '',
+    `Cleaning projects: ${projects.map(project => project.name).join(', ')}`,
+    {
+        icon: '🧹',
+        doneMessage: 'Cleanup complete.'
+    }
+);
+
 if (dryRun) process.exit(0);
 
 for (const project of projects) {
+    log.task(project.name, 'cleaning project... \n', { icon: '🧹' });
     const result = spawnSync('npm', ['run', 'clean'], {
         cwd: project.path,
         stdio: 'inherit'
@@ -27,3 +40,4 @@ for (const project of projects) {
     if (result.error) throw result.error;
     if (result.status !== 0) process.exit(result.status || 1);
 }
+logResolve();

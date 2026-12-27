@@ -45,7 +45,8 @@
         "arpadroid-manifest": "scripts/build-manifest.mjs",
         "arpadroid-check-types": "scripts/check-types.mjs",
         "arpadroid-lint": "scripts/lint-project.mjs",
-        "arpadroid-link-projects": "scripts/link-projects.mjs"
+        "arpadroid-link-projects": "scripts/link-projects.mjs",
+        "arpadroid-prepublish": "scripts/prepublish.mjs"
     },
     "types": "./dist/@types/types.compiled.d.ts",
     "type": "module",
@@ -88,7 +89,8 @@
         "clean": "node ./scripts/clean-project.mjs",
         "check:types": "node ./scripts/check-types.mjs",
         "lint": "node ./scripts/lint-project.mjs",
-        "initialize": "node ./scripts/initialize.mjs"
+        "initialize": "node ./scripts/initialize.mjs",
+        "prepublishOnly": "node ./scripts/prepublish.mjs"
     },
     "repository": {
         "type": "git",
