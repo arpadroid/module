@@ -38,6 +38,9 @@
         "arpadroid-build": "scripts/build-project.mjs",
         "arpadroid-test": "scripts/test-project.mjs",
         "arpadroid-clean": "scripts/clean-project.mjs",
+        "arpadroid-clean-projects": "scripts/clean-projects.mjs",
+        "arpadroid-install-projects": "scripts/install-projects.mjs",
+        "arpadroid-update-projects": "scripts/update-projects.mjs",
         "arpadroid-initialize": "scripts/initialize.mjs",
         "arpadroid-manifest": "scripts/build-manifest.mjs",
         "arpadroid-check-types": "scripts/check-types.mjs",
@@ -77,6 +80,9 @@
         "t": "npm run test -- --slim",
         "t:w": "npm run test -- --slim --watch",
         "install:project": "node ./scripts/install-projects.mjs",
+        "install:projects": "node ./scripts/install-projects.mjs",
+        "update:projects": "node ./scripts/update-projects.mjs",
+        "clean:projects": "node ./scripts/clean-projects.mjs",
         "postinstall": "node ./scripts/postinstall.mjs",
         "build": "node ./scripts/build-project.mjs --minify",
         "clean": "node ./scripts/clean-project.mjs",
@@ -203,7 +209,7 @@
         "stylelint-order": "^9.0.0",
         "stylelint-rem-over-px": "^2.0.1",
         "typescript": "^7.1.2",
-        "vite": "^8.4.5",
+        "vite": "^8.4.6",
         "vitest": "^5.1.2",
         "yargs": "^18.2.1"
     },
@@ -230,5 +236,12 @@
             "glob": "$glob",
             "minimatch": "^11.0.8"
         }
+    },
+    "allowScripts": {
+        "jest-console-group-reporter@1.1.1": true,
+        "esbuild@0.28.2": true,
+        "@parcel/watcher@2.6.0": true,
+        "fsevents@2.3.3": true,
+        "rs-module-lexer@2.9.0": true
     }
 }

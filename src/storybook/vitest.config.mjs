@@ -23,7 +23,14 @@ const moduleRootPlugin = /** @type {any} */ ({
     name: 'arpadroid-storybook-module-root',
     enforce: 'post',
     config() {
-        return { root: moduleRoot };
+        return {
+            root: projectPath,
+            server: {
+                fs: {
+                    allow: [projectPath, moduleRoot, localWorkspaceRoot]
+                }
+            }
+        };
     },
     /** @param {{ project: VitestTestProject, vitest: import('vitest/node').Vitest }} context */
     configureVitest({ project: vitestProject, vitest }) {

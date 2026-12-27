@@ -1,7 +1,8 @@
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
 
 export const MODULE_ROOT = resolve(import.meta.dirname, '../..');
 const cwd = process.cwd();
+const workspaceRoot = dirname(MODULE_ROOT);
 /** @type {import('vite').UserConfig} */
 const config = {
     base: '/',
@@ -14,7 +15,7 @@ const config = {
     server: {
         allowedHosts: ['127.0.0.1'],
         fs: {
-            allow: [cwd, join('/var', 'www', 'arpadroid'), join(cwd, '.storybook')]
+            allow: [cwd, MODULE_ROOT, workspaceRoot, join(cwd, '.storybook')]
         },
         watch: {
             ignored: [

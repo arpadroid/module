@@ -164,7 +164,14 @@ class ProjectTest {
         }
 
         if (hasStorybook && stories.length) {
-            await this.testStorybook(config);
+            const storybookResult = await this.testStorybook(config);
+            const storybookPayload = response.payloads.storybook;
+            if (storybookPayload) {
+                storybookPayload.success = !(storybookResult instanceof Error);
+                storybookPayload.payload =
+                    storybookResult instanceof Error ? { message: storybookResult.message } : Boolean(storybookResult);
+            }
+            if (storybookResult instanceof Error) response.success = false;
         }
         if (typeof testLogResolve === 'function') testLogResolve();
 
