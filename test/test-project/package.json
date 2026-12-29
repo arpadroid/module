@@ -27,5 +27,8 @@
         "@arpadroid/tools-iso": "^0.0.4",
         "@arpadroid/ui": "^0.0.2",
         "@babel/preset-env": "8.0.2"
+    },
+    "allowScripts": {
+        "file:../../../..": true
     }
 }

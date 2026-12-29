@@ -2,12 +2,23 @@
 
 All notable changes to `@arpadroid/module` are documented in this file.
 
+## 1.1.2 - 2026-12-30
+
+### Changed
+
+- Published the corrected lint toolchain without TypeScript ESLint, functional linting, or SonarJS, preserving TypeScript 7 support and clean consumer installs.
+
 ## 1.1.1 - 2026-12-30
 
 ### Added
 
 - Added workspace commands to clean, install, and update Arpadroid projects together.
 - Added a prepublish verification workflow covering clean, install, build, type, lint, and test steps.
+
+### Changed
+
+- Removed unused TypeScript ESLint integrations and the incompatible SonarJS plugin from the JavaScript lint toolchain.
+- Added install-script approval for the local module package used by the test fixture.
 
 ### Fixed
 
