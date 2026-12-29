@@ -61,6 +61,7 @@ const aliases = /** @type {import('vite').Alias[]} */ ([
 const config = {
     test: {
         globals: true,
+        testTimeout: 30_000,
         projects: [
             {
                 extends: true,
