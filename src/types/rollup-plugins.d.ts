@@ -10,12 +10,6 @@ declare module '@rollup/plugin-terser' {
     export default terser;
 }
 
-declare module 'rollup-plugin-copy' {
-    import { Plugin } from 'rollup';
-    function copy(config?: Record<string, unknown>): Plugin;
-    export default copy;
-}
-
 declare module '@rollup/plugin-multi-entry' {
     import { Plugin } from 'rollup';
     function multiEntry(): Plugin;

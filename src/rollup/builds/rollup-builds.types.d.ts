@@ -19,7 +19,7 @@ type CopyTargetType = Record<string, unknown> & {
     src: string | readonly string[];
     dest: string | readonly string[];
     rename?: string | ((name: string, extension: string, fullPath: string) => string);
-    transform?: (contents: Buffer, name: string) => unknown;
+    transform?: (contents: Buffer, name: string) => Buffer | string | Promise<Buffer | string>;
 };
 
 type CopyOptionsType = Record<string, unknown> & {

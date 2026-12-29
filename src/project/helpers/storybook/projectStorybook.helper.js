@@ -151,12 +151,12 @@ export function getStorybookConfigPath(project) {
 /////////////////////////////////
 
 /**
- * Returns the http-server script path.
+ * Returns the Vite preview script path.
  * @param {Project} project
  * @returns {string}
  */
 export function getHTTPServerScript(project) {
-    return `${project.getModulePath()}/node_modules/http-server/bin/http-server`;
+    return `${project.getModulePath()}/node_modules/vite/bin/vite.js`;
 }
 
 /**
@@ -202,8 +202,8 @@ export function getStorybookVitestConfigPath(project) {
  * @returns {string}
  */
 export function getHTTPServerCmd(project, port) {
-    const httpScript = getHTTPServerScript(project);
-    return `${httpScript} ./storybook-static -p ${port} --host 127.0.0.1 --silent`;
+    const viteScript = getHTTPServerScript(project);
+    return `${viteScript} preview --outDir storybook-static --host 127.0.0.1 --port ${port} --strictPort`;
 }
 
 /**

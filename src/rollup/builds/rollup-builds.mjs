@@ -13,13 +13,13 @@ import { logError } from '@arpadroid/logger';
 
 import fs, { existsSync } from 'fs';
 import path, { join } from 'path';
+import { glob } from 'glob';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 /**
  * Rollup plugins.
  */
 import { nodeResolve } from '@rollup/plugin-node-resolve';
-import copy from 'rollup-plugin-copy';
 import gzipPlugin from 'rollup-plugin-gzip';
 import json from '@rollup/plugin-json';
 import multiEntry from '@rollup/plugin-multi-entry';
@@ -206,14 +206,9 @@ export function getAliases(projectName, projects = [], options = {}) {
         find: `@arpadroid/${projectName}`,
         replacement: path.join(projectPath, 'src', 'index.js')
     };
-    const copyAlias = {
-        find: 'rollup-plugin-copy',
-        replacement: path.join('node_modules', '@arpadroid', 'module', 'node_modules', 'rollup-plugin-copy')
-    };
     /** @type {AliasType[]} */
     const aliases = [
         ...(projectName ? [projectAlias] : []),
-        ...(projectName !== 'module' ? [copyAlias] : []),
         ...[...new Set([...projects, ...localProjects])].map(dep => {
             if (typeof dep === 'string') {
                 const packagePath = path.join(projectPath, 'node_modules', '@arpadroid', dep);
@@ -286,6 +281,59 @@ export function getCopyTargets(project, config = {}) {
 }
 
 /**
+ * Returns a plugin that copies build targets after the bundle is written.
+ * @param {import('./rollup-builds.types.js').CopyOptionsType} options
+ * @returns {RollupPlugin}
+ */
+export function copyPlugin({
+    copyOnce = false,
+    copySync = false,
+    flatten = true,
+    hook = 'buildEnd',
+    targets = [],
+    verbose = false
+} = {}) {
+    let copied = false;
+    return {
+        name: 'copy',
+        async [hook]() {
+            if (copyOnce && copied) return;
+            for (const target of targets) {
+                const sources = Array.isArray(target.src) ? target.src : [target.src];
+                const destinations = Array.isArray(target.dest) ? target.dest : [target.dest];
+                const matches = await glob(sources, { dot: true, onlyFiles: false });
+                for (const source of matches) {
+                    for (const destinationRoot of destinations) {
+                        const parsedPath = path.parse(path.basename(source));
+                        const renamed =
+                            typeof target.rename === 'function'
+                                ? target.rename(parsedPath.name, parsedPath.ext.replace('.', ''), source)
+                                : target.rename || path.basename(source);
+                        const relativeDirectory = path.dirname(source).split(path.sep).slice(1).join(path.sep);
+                        const destination = path.join(
+                            destinationRoot,
+                            flatten ? '' : relativeDirectory,
+                            renamed
+                        );
+                        if (target.transform) {
+                            const contents = await target.transform(await fs.promises.readFile(source), renamed);
+                            await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+                            await fs.promises.writeFile(destination, contents);
+                        } else if (copySync) {
+                            fs.cpSync(source, destination, { force: true, recursive: true });
+                        } else {
+                            await fs.promises.cp(source, destination, { force: true, recursive: true });
+                        }
+                        if (verbose) console.log(`copied: ${source} -> ${destination}`);
+                    }
+                }
+            }
+            copied = true;
+        }
+    };
+}
+
+/**
  * Returns a plugin that logs the build end status.
  * @param {Project} project
  * @param {BuildConfigType} config
@@ -324,7 +372,7 @@ export function getFatPlugins(project, config) {
         }),
         // @ts-ignore - multiEntry does accept options, types may be mismatched
         deps.length > 0 && multiEntry({ entryFileName: `arpadroid-${project.name}.js` }),
-        copy({
+        copyPlugin({
             targets: getCopyTargets(project, config)
         }),
         buildEndPlugin(project, config)
@@ -473,7 +521,7 @@ export function getBuild(projectName, config = {}) {
             alias: rollupAlias,
             debugPlugin,
             terser,
-            copy
+            copy: copyPlugin
         }
     };
 }
