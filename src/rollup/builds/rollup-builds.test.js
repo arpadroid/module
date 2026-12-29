@@ -242,26 +242,47 @@ describe('rollup-builds', () => {
     });
 
     describe('watchDeps', () => {
-        it('should watch nested files from source-exported dependencies', () => {
+        it('discovers dependencies once and registers them before each build', async () => {
             /** @type {string[]} */
             const watchedFiles = [];
             const dependencyPath = path.join(process.cwd(), '..', 'signals');
-            const project = /** @type {any} */ ({
-                getDependencies: () => [{ name: 'signals', path: dependencyPath }]
-            });
+            const getDependencies = jest.fn(() => [{ name: 'signals', path: dependencyPath }]);
+            const bundleI18n = jest.fn((/** @type {{ buildI18n: boolean }} */ _config) =>
+                Promise.resolve(true)
+            );
+            const project = /** @type {any} */ ({ getDependencies, bundleI18n });
             const plugin = watchDeps(project);
-            const buildEnd = plugin.buildEnd;
-            if (typeof buildEnd === 'function') {
-                buildEnd.call(
-                    /** @type {any} */ ({
-                        addWatchFile: (/** @type {string} */ file) => watchedFiles.push(file)
-                    })
+            const buildStart = plugin.buildStart;
+            const buildStartHandler = typeof buildStart === 'function' ? buildStart : buildStart?.handler;
+            const context = /** @type {any} */ ({
+                addWatchFile: (/** @type {string} */ file) => watchedFiles.push(file)
+            });
+            if (buildStartHandler) {
+                const options = /** @type {any} */ ({});
+                buildStartHandler.call(context, options);
+                buildStartHandler.call(context, options);
+            }
+
+            const watchChange = plugin.watchChange;
+            const watchChangeHandler =
+                typeof watchChange === 'function' ? watchChange : watchChange?.handler;
+            if (watchChangeHandler) {
+                await watchChangeHandler.call(context, path.join(dependencyPath, 'src', 'index.js'), {
+                    event: 'update'
+                });
+                await watchChangeHandler.call(
+                    context,
+                    path.join(dependencyPath, 'src', 'component.i18n.en.json'),
+                    { event: 'update' }
                 );
             }
 
-            expect(watchedFiles).toContain(
-                path.join(dependencyPath, 'src', 'observerTool', 'observerTool.js')
-            );
+            expect(getDependencies).toHaveBeenCalledTimes(1);
+            expect(watchedFiles.filter(file =>
+                file === path.join(dependencyPath, 'src', 'observerTool', 'observerTool.js')
+            )).toHaveLength(2);
+            expect(bundleI18n).toHaveBeenCalledTimes(1);
+            expect(bundleI18n).toHaveBeenCalledWith({ buildI18n: true });
         });
     });
 

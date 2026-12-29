@@ -171,7 +171,7 @@ export async function initializeInstall(moduleProject) {
     const config = moduleProject?.buildConfig || {};
     const { slim } = config;
     if (!slim) return false;
-    const parent = await moduleProject.getParentProject();
+    const parent = await moduleProject.getParentProject() || moduleProject;
     await parent.promise;
     const parentConfig = await parent.getBuildConfig();
     return { parent, config: parentConfig };

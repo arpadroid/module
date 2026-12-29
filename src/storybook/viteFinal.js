@@ -22,6 +22,9 @@ const config = {
                 /node_modules\/(?!@arpadroid\/)/,
                 '**/.git/**',
                 '**/dist/**/@types/**',
+                '**/src/themes/**/*.{css,scss}',
+                '**/src/components/**/*.{css,scss}',
+                '**/dist/themes/**/*.css',
                 '**/*.d.ts',
                 '**/.tmp/**'
             ]

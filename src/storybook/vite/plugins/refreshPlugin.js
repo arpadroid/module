@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { cssStamp, jsStamp, logTask } from '@arpadroid/logger';
 import { isHTTPServerRunning } from '@arpadroid/tools-node';
 
@@ -38,6 +39,11 @@ export function refreshPlugin() {
 
                 if (url.pathname === '/__arpadroid/js-refresh') {
                     const projectName = url.searchParams.get('projectName') || undefined;
+                    if (projectName) {
+                        const bundlePath = resolve(process.cwd(), 'dist', `arpadroid-${projectName}.js`);
+                        const modules = server.moduleGraph.getModulesByFile(bundlePath) || [];
+                        modules.forEach(module => server.moduleGraph.invalidateModule(module));
+                    }
                     sendRefreshEvent(server, 'arpadroid:js-refresh', { projectName });
                 }
 
@@ -81,7 +87,7 @@ export async function sendCssRefresh(projectName, themeName, port = 6006) {
  */
 export async function sendJsRefresh(projectName, port = 6006) {
     if (!(await isHTTPServerRunning(port))) return false;
-    const dateStr = new Date().toLocaleTimeString(); 
+    const dateStr = new Date().toLocaleTimeString();
     logTask('', `Refreshing bundle for ${projectName} (${dateStr})`, { icon: jsStamp });
     const searchParams = new URLSearchParams();
     projectName && searchParams.set('projectName', projectName);

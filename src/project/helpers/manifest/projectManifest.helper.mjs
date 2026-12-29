@@ -260,7 +260,7 @@ export async function bundleManifests(project, manifestFile) {
  * @returns {void | undefined | ((value: unknown) => void)}
  */
 export function logManifestBuild(project, mode, manifestFile) {
-    return log.task(project.buildConfig?.isDependency ? project.name : '', 'Building Custom Elements Manifest', {
+    return log.task(project.name, 'Building Custom Elements Manifest', {
         icon: '🧩',
         doneMessage: () => {
             return `Manifest done. ${fileSizeLog(manifestFile)} [mode=${mode}]`;
@@ -363,7 +363,7 @@ export function manifestWatchPlugin(project) {
             if (!(await canBuildManifest(project, project.buildConfig || {}, false))) {
                 return;
             }
-            addProjectFilesToWatcher(project, this);
+            await addProjectFilesToWatcher(project, this);
         }
     };
 }
@@ -377,21 +377,29 @@ export function manifestWatchPlugin(project) {
 export async function updateManifest(project, files) {
     const config = project.buildConfig || {};
     const cemSrcDir = resolve(__dirname, '../cem');
-    const hasTypesChange = [...files].some(file => file.endsWith('.types.d.ts'));
+    const typesFile = [...files].find(file => file.endsWith('.types.d.ts'));
     const hasCemChange = [...files].some(file => file.startsWith(cemSrcDir));
-    files.clear();
-    if (!hasTypesChange && !hasCemChange) return;
+    if (!typesFile && !hasCemChange) return;
     !config.manifest && (config.manifest = {});
     const options = { minify: true, bypassCheck: true };
+
+    const projectPath = project.getPath() || CWD;
+    const childPath = join(projectPath, 'node_modules', '@arpadroid');
+
+    if (typesFile?.startsWith(projectPath)) {
+        const childName = typesFile.replace(childPath, '').split('/')[1];
+        const childProject = getProject(childName);
+        if (childProject) {
+            await buildCustomElementsManifest(childProject, options, childProject.buildConfig || {}).catch(
+                err => log.error('Failed to rebuild parent manifest:', err)
+            );
+        }
+    }
+
     await buildCustomElementsManifest(project, options, config).catch(err =>
         log.error('Failed to rebuild manifest:', err)
     );
-    const parent = await project.getParentProject();
-    if (parent) {
-        await buildCustomElementsManifest(parent, options, parent.buildConfig || {}).catch(err =>
-            log.error('Failed to rebuild parent manifest:', err)
-        );
-    }
+
     return true;
 }
 

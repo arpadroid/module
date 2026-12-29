@@ -202,7 +202,7 @@ class Project {
     async getParentProject() {
         await this.promise;
         const config = await this.getBuildConfig();
-        return PROJECT_STORE[config.parent || this.name];
+        return (config.parent && PROJECT_STORE[config.parent]) || null;
     }
 
     async getParentConfig() {
@@ -355,7 +355,7 @@ class Project {
     async runBuild(config) {
         const rollupConfig = await this.getRollupConfig();
         let promise;
-        if (config.watch || WATCH) {
+        if (!config.slim && (config.watch || WATCH)) {
             promise = this.watch(rollupConfig, config, config.watchCallback);
         } else {
             promise = this.rollup(rollupConfig, config);
@@ -575,10 +575,13 @@ class Project {
                         resolve(/** @type {import('rollup').RollupWatcher} */ (this.watcher));
                         return;
                     }
-                    if (!slim) {
-                        await buildTypes(this, config);
+                    const files = new Set(changedFiles);
+                    changedFiles.clear();
+                    const hasTypesChange = [...files].some(file => file.endsWith('.d.ts'));
+                    if (hasTypesChange) {
+                        await buildTypes(this, { ...config, watch: false });
                     }
-                    updateManifest(this, changedFiles);
+                    await updateManifest(this, files);
                 }
             });
         });

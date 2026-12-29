@@ -23,13 +23,29 @@ function getFiles(directory) {
  * @returns {import('rollup').Plugin}
  */
 export default function watchDeps(project) {
+    /** @type {{ path: string; files: string[] }[] | undefined} */
+    let dependencyFiles;
+
     return {
         name: 'watch-deps',
-        buildEnd() {
-            project.getDependencies().forEach(({ name, path }) => {
+        async watchChange(id) {
+            if (id.includes('.i18n.') && id.endsWith('.json')) {
+                await project.bundleI18n({ buildI18n: true });
+            }
+        },
+        buildStart() {
+            dependencyFiles ??= project.getDependencies().map(({ name, path }) => {
                 const distFile = join(path, 'dist', `arpadroid-${name}.js`);
-                const sourceFiles = getFiles(join(path, 'src'));
-                const files = sourceFiles.length ? sourceFiles : existsSync(distFile) ? [distFile] : [];
+                const sourceFiles = getFiles(join(path, 'src')).filter(
+                    file => !/\.(css|scss|sass|less)$/i.test(file)
+                );
+                return {
+                    path,
+                    files: sourceFiles.length ? sourceFiles : existsSync(distFile) ? [distFile] : []
+                };
+            });
+
+            dependencyFiles.forEach(({ path, files }) => {
                 files.forEach(file => this.addWatchFile(file));
                 if (DEBUG && files.length) {
                     console.log(chalk.yellow.bold('watching'), path, `(${files.length} files)`);

@@ -281,7 +281,7 @@ function watchStorybookSources(project, port, spawnConfig) {
 
     if (!watchPaths.length) return;
 
-    log.task(project.name, `Watching storybook sources for changes:\n  ${watchPaths.join('\n  ')}`);
+    log.task('', `Watching storybook sources for changes:\n  ${watchPaths.join('\n  ')}`);
 
     let restarting = false;
     /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -462,7 +462,7 @@ export async function initializeInstall(moduleProject) {
     const { slim } = config;
     if (!slim) return false;
     const parent = await moduleProject.getParentProject();
-    if (parent.name === 'module') return false;
+    if (!parent) return false;
     await parent.promise;
     const parentConfig = await parent.getBuildConfig();
     return parentConfig.buildType === 'uiComponent' ? { parent, config: parentConfig } : false;

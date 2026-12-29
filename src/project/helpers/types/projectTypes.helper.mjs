@@ -313,8 +313,7 @@ export async function buildTypes(project, config) {
     if (await shouldSkipTypesBuild(project, config)) {
         return Promise.resolve(true);
     }
-    const resolveLogPromise =
-        !config.isDependency &&
+    const resolveLogPromise = !config.slim &&
         log.task('', 'Building types', {
             icon: typescriptStamp,
             doneMessage: 'Types deployed to dist/@types'

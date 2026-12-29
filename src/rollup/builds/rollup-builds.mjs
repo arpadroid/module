@@ -402,6 +402,7 @@ export function getBuildDefaults(project, config) {
         output,
         treeshake: true,
         watch: {
+            buildDelay: 100,
             chokidar: {
                 followSymlinks: true
             }

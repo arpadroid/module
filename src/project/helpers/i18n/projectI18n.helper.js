@@ -53,7 +53,7 @@ export async function compileI18nFile(payload, lang = {}) {
 export async function compileI18nFiles(files, destination = `${cwd}/src/i18n`) {
     /** @type {Record<string, Record<string, unknown>>} */
     const lang = {};
-    files.forEach(file => compileI18nFile(file, lang));
+    await Promise.all(files.map(file => compileI18nFile(file, lang)));
     for (const [language, data] of Object.entries(lang)) {
         const filePath = `${destination}/${language}.json`;
         mkdirSync(destination, { recursive: true });
@@ -89,8 +89,8 @@ export async function compileI18n(project) {
     const files = [];
     await addCommonFiles(files);
     await addI18nFiles(`${cwd}/src`, project.name, files);
-    await deps.forEach(async dep => await addI18nFiles(`${dep.path}/src`, dep.name, files));
-    compileI18nFiles(files);
+    await Promise.all(deps.map(dep => addI18nFiles(`${dep.path}/src`, dep.name, files)));
+    await compileI18nFiles(files);
     log.task('', 'Compiled i18n files.', {
         startTime,
         icon: '🌏'
