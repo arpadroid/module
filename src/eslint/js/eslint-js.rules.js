@@ -82,7 +82,7 @@ const rules = {
     ],
     // 'no-unused-private-class-members': 'off',
     'no-useless-call': 'error',
-    'no-use-before-define': 'warn',
+    'no-use-before-define': ['warn', { functions: false }],
     'no-unreachable': 'error',
     'security/detect-object-injection': 'off',
     'jsdoc/check-access': 1, // Recommended
@@ -93,7 +93,7 @@ const rules = {
     'jsdoc/check-param-names': 1, // Recommended
     'jsdoc/check-property-names': 1, // Recommended
     'jsdoc/check-syntax': 1,
-    'jsdoc/check-tag-names': 1, // Recommended
+    'jsdoc/check-tag-names': [1, { definedTags: ['jest-environment'] }], // Recommended
     'jsdoc/check-types': 1, // Recommended
     'jsdoc/check-values': 1, // Recommended
     'jsdoc/empty-tags': 1, // Recommended

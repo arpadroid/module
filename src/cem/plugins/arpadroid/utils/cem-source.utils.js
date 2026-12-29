@@ -1,6 +1,7 @@
 /**
  * @typedef {import('./cem-utils.types.js').AttributeDescriptorType} AttributeDescriptorType
  */
+/* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, readFileSync } from 'fs';
 import { basename, dirname, extname, join } from 'path';
 import { mapPropsToAttributes } from './cem-mapper.utils.js';

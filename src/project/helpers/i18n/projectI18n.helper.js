@@ -13,9 +13,9 @@ import { log } from '@arpadroid/logger';
 const cwd = process.cwd();
 
 /**
- * Gets i18n files.
+ * Finds the project's localization JSON files.
  * @param {string} path - The path to search.
- * @returns {Promise<string[]>} The i18n files.
+ * @returns {Promise<string[]>} Paths to matching localization files.
  */
 export async function getI18nFiles(path = `${cwd}/src`) {
     return glob.sync(`${path}/**/*.i18n.*.json`);

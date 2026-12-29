@@ -13,6 +13,7 @@
  * @typedef {import('typescript/sync').Program} TsProgram
  * @typedef {import('typescript/sync').Symbol} TsSymbol
  */
+/* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync } from 'fs';
 import { API, ModuleKind, ScriptTarget, SymbolFlags, TypeFormatFlags } from 'typescript/sync';
 import {

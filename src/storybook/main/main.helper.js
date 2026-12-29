@@ -209,7 +209,7 @@ export function getSetupFilePathAliases() {
 /**
  * Sets aliases to Vite configuration for Storybook. This is used to ensure that Storybook and Vitest resolve the same modules, which is important for features like the Storybook Vitest addon.
  * @param {ViteConfig} config
- *@param {import('./mainResolutions.js').ResolutionType[]} aliases
+ * @param {import('./mainResolutions.js').ResolutionType[]} aliases
  */
 export function injectAliases(config = {}, aliases = getAliasResolutions()) {
     const { resolve = {} } = config;
