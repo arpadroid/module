@@ -2,6 +2,21 @@
 
 All notable changes to `@arpadroid/module` are documented in this file.
 
+## 1.1.1 - 2026-12-30
+
+### Added
+
+- Added workspace commands to clean, install, and update Arpadroid projects together.
+- Added a prepublish verification workflow covering clean, install, build, type, lint, and test steps.
+
+### Fixed
+
+- Improved macOS compatibility for project initialization and workspace scripts.
+- Stabilized Rollup watch mode by delaying rebuilds, caching dependency file discovery, and rebuilding i18n assets when dependency translations change.
+- Prevented slim dependency builds from starting duplicate watch processes and made manifest and type rebuilds respond to the relevant file changes.
+- Improved Storybook refresh behavior and Vite filesystem access for local Arpadroid workspaces.
+- Fixed Storybook failure reporting and increased the browser test timeout to reduce Safari test flakiness.
+
 ## 1.1.0 - 2026-12-25
 
 ### Changed

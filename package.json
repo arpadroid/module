@@ -1,6 +1,6 @@
 {
     "name": "@arpadroid/module",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "Comprehensive build system and development toolkit for JavaScript/TypeScript projects with unified Rollup, Storybook, Jest, and ESLint configuration.",
     "exports": {
         "./arpadroid.config": "./src/arpadroid.config.js",

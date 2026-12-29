@@ -1,6 +1,6 @@
 # README - **_`@arpadroid/module`_**
 
-![version](https://img.shields.io/badge/version-1.1.0-lightblue)
+![version](https://img.shields.io/badge/version-1.1.1-lightblue)
 ![node version](https://img.shields.io/badge/node-%3E%3D22.22.0-lightyellow)
 ![npm version](https://img.shields.io/badge/npm-%3E%3D10.9.3-pink)
 
@@ -213,13 +213,17 @@ Jest Node and jsdom configurations are available at `@arpadroid/module/jest/conf
 | `arpadroid-build` | Build JavaScript, styles, i18n, declarations, and dependencies |
 | `arpadroid-test` | Run Jest, Storybook, Vitest, and Playwright tests |
 | `arpadroid-clean` | Remove generated files and reinstall the project |
+| `arpadroid-clean-projects` | Clean the project and its local Arpadroid dependencies |
+| `arpadroid-install-projects` | Install the project and its local Arpadroid dependencies |
+| `arpadroid-update-projects` | Update local Arpadroid dependency projects |
 | `arpadroid-check-types` | Run the TypeScript type gate |
 | `arpadroid-lint` | Run the shared ESLint configuration |
 | `arpadroid-initialize` | Initialize Arpadroid project configuration |
 | `arpadroid-manifest` | Build a Custom Elements Manifest |
 | `arpadroid-link-projects` | Link sibling Arpadroid workspace projects |
+| `arpadroid-prepublish` | Run the clean, install, build, quality, and test release checks |
 
-Common build flags include `--minify`, `--watch`, `--storybook`, `--slim`, `--noTypes`, `--style-patterns`, and `--deps`. Common test flags include `--jest`, `--storybook`, `--ci`, `--watch`, `--query`, `--browsers`, and `--port`. See [CLI Reference](docs/CLI.md).
+Common build flags include `--minify`, `--watch`, `--storybook`, `--slim`, `--noTypes`, `--style-patterns`, and `--deps`. Common test flags include `--jest`, `--storybook`, `--ci`, `--watch`, `--query`, `--browsers`, and `--port`. The workspace clean, install, and update commands also support `--dry-run` to preview their project list. See [CLI Reference](docs/CLI.md).
 
 ## 🧑‍💻 Advanced Usage
 
