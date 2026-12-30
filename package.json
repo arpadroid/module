@@ -209,6 +209,7 @@
     "allowScripts": {
         "esbuild": true,
         "rs-module-lexer": true,
-        "@parcel/watcher": true
+        "@parcel/watcher": true,
+        "fsevents@2.3.3": true
     }
 }
