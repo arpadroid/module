@@ -46,7 +46,9 @@
         "arpadroid-check-types": "scripts/check-types.mjs",
         "arpadroid-lint": "scripts/lint-project.mjs",
         "arpadroid-link-projects": "scripts/link-projects.mjs",
-        "arpadroid-prepublish": "scripts/prepublish.mjs"
+        "arpadroid-prepublish": "scripts/prepublish.mjs",
+        "arpadroid-version": "scripts/version-project.mjs",
+        "arpadroid-release": "scripts/release-projects.mjs"
     },
     "types": "./dist/@types/types.compiled.d.ts",
     "type": "module",
@@ -84,6 +86,8 @@
         "install:projects": "node ./scripts/install-projects.mjs",
         "update:projects": "node ./scripts/update-projects.mjs",
         "clean:projects": "node ./scripts/clean-projects.mjs",
+        "version:project": "node ./scripts/version-project.mjs",
+        "release:projects": "node ./scripts/release-projects.mjs",
         "postinstall": "node ./scripts/postinstall.mjs",
         "build": "node ./scripts/build-project.mjs --minify",
         "clean": "node ./scripts/clean-project.mjs",
