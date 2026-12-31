@@ -52,6 +52,8 @@ export const STORYBOOK_PORT = Number(
 export const WATCH = Boolean(argv.watch);
 export const BROWSERS = argv.browsers;
 export const CI = Boolean(argv.ci);
+export const IS_DEV = Boolean(argv.dev);
+
 const cwd = process.cwd();
 ////////////////////////////////
 // #region Build  Config

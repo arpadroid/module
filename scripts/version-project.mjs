@@ -86,11 +86,7 @@ export function syncArpadroidDeps(pkg, newVersion) {
 export function updateReadmeVersion(readmePath, pkgName, oldVersion, newVersion) {
     if (!existsSync(readmePath)) return false;
     const original = readFileSync(readmePath, 'utf8');
-    const escapedOld = oldVersion.replace(/\./g, '\\.');
-    const escapedName = pkgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // eslint-disable-next-line security/detect-non-literal-regexp -- name/version are escaped above
-    const pattern = new RegExp(`(${escapedName}@)${escapedOld}\\b`, 'g');
-    const updated = original.replace(pattern, `$1${newVersion}`);
+    const updated = original.replace(oldVersion, newVersion);
     if (updated === original) return false;
     if (!dryRun) writeFileSync(readmePath, updated);
     return true;
@@ -120,7 +116,7 @@ async function run() {
     const updatedDeps = syncArpadroidDeps(pkg, newVersion);
     const readmeChanged = updateReadmeVersion(join(cwd, 'README.md'), pkg.name, oldVersion, newVersion);
 
-    const resolveLog = log.task(pkg.name, `${oldVersion} → ${newVersion}`, {
+    const resolveLog = log.task(pkg.name, `Updating version: ${oldVersion} → ${newVersion}`, {
         icon: '🔖',
         doneMessage: `Version bumped to ${newVersion}.`
     });

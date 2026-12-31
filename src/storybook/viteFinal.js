@@ -10,7 +10,8 @@ const config = {
         target: 'esnext'
     },
     resolve: {
-        alias: []
+        alias: [],
+        dedupe: ['react', 'react-dom']
     },
     server: {
         allowedHosts: ['127.0.0.1'],
@@ -32,8 +33,8 @@ const config = {
     },
 
     optimizeDeps: {
-        exclude: ['storybook'],
-        include: ['aria-query']
+        exclude: ['storybook', '@mdx-js/react', '@storybook/addon-docs', '@storybook/addon-docs/blocks'],
+        include: ['aria-query', 'react', 'react-dom', 'react/jsx-runtime']
     },
     plugins: [],
     define: {}

@@ -367,9 +367,10 @@ export function getFatPlugins(project, config) {
             projectPath: project.path || cwd
         }),
         nodeResolve({ browser: true, preferBuiltins: false }),
-        terser({
-            keep_classnames: false
-        }),
+        config.minify &&
+            terser({
+                keep_classnames: false
+            }),
         // @ts-ignore - multiEntry does accept options, types may be mismatched
         deps.length > 0 && multiEntry({ entryFileName: `arpadroid-${project.name}.js` }),
         copyPlugin({
@@ -388,14 +389,15 @@ export function getFatPlugins(project, config) {
  */
 export function getPlugins(project, config) {
     const { slim, plugins = [] } = config;
-    return [
+    const buildPlugins = [
         json(),
         ...(slim ? getSlimPlugins(project, config) : getFatPlugins(project, config)),
-        gzipPlugin(),
+        config.minify && gzipPlugin(),
         manifestWatchPlugin(project),
         ...(config.watch ? [watchDeps(project)] : []),
         ...plugins
-    ].filter(Boolean);
+    ];
+    return /** @type {RollupPlugin[]} */ (buildPlugins.filter(Boolean));
 }
 
 // #endregion Plugins

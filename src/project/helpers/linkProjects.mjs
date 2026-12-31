@@ -1,105 +1,48 @@
 /* eslint-disable security/detect-non-literal-fs-filename */
-import {
-    lstatSync,
-    mkdirSync,
-    readFileSync,
-    readdirSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    unlinkSync
-} from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { realpathSync, unlinkSync, rmSync, symlinkSync, lstatSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { getProject } from '../projectStore.mjs';
+import { getAllDependencies } from '../../index.js';
+import { existsSync } from 'fs';
+import { log } from '@arpadroid/logger';
 
 /**
  * Links local Arpadroid dependencies.
- * @param {string} [projectPath] - Consumer project path.
- * @throws {Error} If a dependency cannot be linked.
+ * @param {{ showLogs?: boolean }} options
+ * @returns {Promise<boolean | undefined>} True if linking succeeded.
  */
-export function linkProjects(projectPath = process.cwd()) {
-    const consumerPath = realpathSync(projectPath);
-    const consumerPackage = JSON.parse(readFileSync(join(consumerPath, 'package.json'), 'utf8'));
-    if (!consumerPackage.name?.startsWith('@arpadroid/')) return;
+export async function linkProjects(options = {}) {
+    const { showLogs = true } = options;
+    const proj = getProject();
+    if (!proj) return;
+    const projects = proj && (await getAllDependencies(proj));
 
-    const projectsRoot = resolve(consumerPath, '..');
-    const localProjects = new Map();
-    for (const entry of readdirSync(projectsRoot, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue;
-        const localPath = join(projectsRoot, entry.name);
-        try {
-            const projectPackage = JSON.parse(readFileSync(join(localPath, 'package.json'), 'utf8'));
-            if (projectPackage.name?.startsWith('@arpadroid/')) {
-                localProjects.set(projectPackage.name, {
-                    path: realpathSync(localPath),
-                    package: projectPackage
-                });
-            }
-        } catch (error) {
-            if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
-                throw error;
-            }
-        }
+    if (showLogs) {
+        log.task('', 'Linking projects', { icon: '🔗' });
     }
 
-    const projectsToLink = new Map();
-    /**
-     * @param {string} projectName
-     * @param {{ path: string, package: any }} project
-     */
-    const visitProject = (projectName, project) => {
-        if (projectsToLink.has(projectName)) return;
-        projectsToLink.set(projectName, project);
-        const dependencies = {
-            ...project.package.dependencies,
-            ...project.package.devDependencies,
-            ...project.package.peerDependencies
-        };
-        for (const dependencyName of Object.keys(dependencies)) {
-            const dependency = localProjects.get(dependencyName);
-            dependency && visitProject(dependencyName, dependency);
+    for (const { path: linkPath, project: dep, name } of projects) {
+        let depPath = dep?.getPath();
+        if (!depPath) continue;
+        if (depPath.includes('/node_modules/')) {
+            depPath = depPath.replace(
+                proj.getPath() + '/node_modules/@arpadroid',
+                join(dirname(proj?.getPath() || ''))
+            );
         }
-    };
-    visitProject(consumerPackage.name, { path: consumerPath, package: consumerPackage });
+        if (!existsSync(depPath)) continue;
+        if (realpathSync(linkPath) === depPath) continue;
+        const isLink = lstatSync(linkPath).isSymbolicLink();
+        const isDirectory = lstatSync(linkPath).isDirectory();
 
-    for (const [, project] of projectsToLink) {
-        const dependencies = {
-            ...project.package.dependencies,
-            ...project.package.devDependencies,
-            ...project.package.peerDependencies
-        };
-        for (const dependencyName of Object.keys(dependencies)) {
-            const target = localProjects.get(dependencyName);
-            if (!target) continue;
-
-            const linkPath = join(project.path, 'node_modules', '@arpadroid', dependencyName.slice(11));
-            mkdirSync(dirname(linkPath), { recursive: true });
-            let current;
-            try {
-                current = lstatSync(linkPath);
-            } catch (error) {
-                if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
-                    throw error;
-                }
-            }
-
-            if (current?.isSymbolicLink()) {
-                try {
-                    if (realpathSync(linkPath) === target.path) continue;
-                } catch {
-                    // Replace a broken package link with the local project.
-                }
-                unlinkSync(linkPath);
-            } else if (current?.isDirectory()) {
-                const installedPackage = JSON.parse(readFileSync(join(linkPath, 'package.json'), 'utf8'));
-                if (installedPackage.name !== dependencyName) {
-                    throw new Error(`Refusing to replace unrelated directory: ${linkPath}`);
-                }
-                rmSync(linkPath, { recursive: true });
-            } else if (current) {
-                throw new Error(`Refusing to replace non-directory dependency: ${linkPath}`);
-            }
-
-            symlinkSync(relative(dirname(linkPath), target.path), linkPath, 'dir');
+        if (isDirectory) {
+            rmSync(linkPath, { recursive: true });
+        } else if (isLink) {
+            unlinkSync(linkPath);
         }
+        symlinkSync(depPath, linkPath, 'dir');
+        if (showLogs) log.task('@arpadroid/' + name, 'linked', { icon: '🔗' });
     }
+
+    return true;
 }

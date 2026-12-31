@@ -1,0 +1,10 @@
+import { Markdown, Meta } from '@storybook/addon-docs/blocks';
+import readme from __README_IMPORT__;
+
+export const markdown = readme.replace(/<div id="[^"]+"><\/div>/g, '');
+
+<Meta id=__README_ID__ title=__README_TITLE__ />
+
+<div className="readme-docs">
+  <Markdown>{markdown}</Markdown>
+</div>

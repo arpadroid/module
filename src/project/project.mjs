@@ -17,6 +17,7 @@ import { rollup, watch as rollupWatch } from 'rollup';
 import { log, logStyle, jsStamp, fileSizeLog } from '@arpadroid/logger';
 
 import { DEPENDENCY_SORT, WATCH, MINIFY, SLIM, STORYBOOK } from './helpers/build/projectBuild.helper.mjs';
+import { IS_DEV } from './helpers/build/projectBuild.helper.mjs';
 import { buildDependencies, getPackageJson, getDependencies } from './helpers/build/projectBuild.helper.mjs';
 import { getBuildConfig, cleanupFiles, runHook } from './helpers/build/projectBuild.helper.mjs';
 
@@ -29,6 +30,7 @@ import ProjectTest from '../projectTest/projectTest.mjs';
 import PROJECT_STORE from './projectStore.mjs';
 import { bind } from '@arpadroid/tools-iso';
 import { compileI18n } from './helpers/i18n/projectI18n.helper.js';
+import { linkProjects } from './helpers/linkProjects.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -314,6 +316,9 @@ class Project {
         const config = await this.initializeBuild(clientConfig);
         runHook(this, 'onBuildStart', config);
         const { slim } = config;
+        if (!slim && IS_DEV) {
+            await linkProjects();
+        }
         !slim && (await this.buildDependencies(config));
         this.themesBundler = await bundleStyles(this, config);
         await compileStyles(this, config);
@@ -545,7 +550,7 @@ class Project {
      * @returns {Promise<boolean | import('rollup').RollupWatcher>}
      */
     async watch(configs, config, callback) {
-        const { slim, verbose } = config;
+        const { slim } = config;
         if (!configs?.length) {
             return Promise.resolve(true);
         }
@@ -565,9 +570,6 @@ class Project {
                     log.error('Error', event.error);
                     resolve(false);
                 }
-                if (event.code === 'BUNDLE_START' && verbose) {
-                    log.task(config?.isDependency ? this.name : '', 'Bundle started', { icon: '🚀' });
-                }
                 callback?.(event);
                 if (event.code === 'END') {
                     if (!initialized) {
@@ -575,6 +577,7 @@ class Project {
                         resolve(/** @type {import('rollup').RollupWatcher} */ (this.watcher));
                         return;
                     }
+                    log.task(config?.isDependency ? this.name : '', 'Bundle rebuilt.', { icon: jsStamp });
                     const files = new Set(changedFiles);
                     changedFiles.clear();
                     const hasTypesChange = [...files].some(file => file.endsWith('.d.ts'));

@@ -9,6 +9,7 @@ import {
     getBuild,
     getFatPlugins,
     getSlimPlugins,
+    getPlugins,
     getAliases
 } from './rollup-builds.mjs';
 import Project from '../../project/project.mjs';
@@ -166,6 +167,17 @@ describe('rollup-builds', () => {
             const plugins = getFatPlugins(project, { watch: true });
 
             expect(plugins.some(plugin => plugin?.name === 'peer-deps-external')).toBe(false);
+        });
+
+        it('only enables compression when requested', () => {
+            const project = new Project('test-project', { path: TEST_PROJECT_PATH });
+            const devPlugins = getPlugins(project, { watch: true });
+            const minifiedPlugins = getPlugins(project, { minify: true });
+
+            expect(devPlugins.some(plugin => plugin?.name === 'terser')).toBe(false);
+            expect(devPlugins.some(plugin => plugin?.name === 'gzip')).toBe(false);
+            expect(minifiedPlugins.some(plugin => plugin?.name === 'terser')).toBe(true);
+            expect(minifiedPlugins.some(plugin => plugin?.name === 'gzip')).toBe(true);
         });
 
         it('bundles configured dependencies and their shared peers', async () => {

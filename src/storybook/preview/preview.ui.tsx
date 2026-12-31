@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 /// <reference path="../virtual-modules.d.ts" />
 import type { Preview } from '@storybook/web-components-vite';
+import { themes } from 'storybook/theming';
 import { mergeObjects } from '@arpadroid/tools-iso';
 import {
     enhanceArgTypesFromCem,
@@ -26,6 +27,9 @@ const defaultConfig: Preview = {
     argTypesEnhancers: [enhanceArgTypesFromCem],
     parameters: {
         layout: 'centered',
+        docs: {
+            theme: themes.dark
+        },
         options: {
             storySort: 'alphabetical-by-kind'
         },

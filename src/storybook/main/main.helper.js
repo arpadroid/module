@@ -5,12 +5,13 @@
  */
 
 import Project from '../../project/project.mjs';
-import { existsSync, readFileSync } from 'fs';
-import { join, resolve } from 'path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { join, relative, resolve } from 'path';
 import { getProject } from '../../project/projectStore.mjs';
-import { getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
+import { getStoryCount, getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
 import { log } from '@arpadroid/logger';
 import { getAliasResolutions } from './mainResolutions.js';
+import { ucFirst } from '@arpadroid/tools-iso';
 
 const cwd = process.cwd();
 const html = String.raw;
@@ -126,6 +127,39 @@ export function customElementsPlugin() {
 }
 
 /**
+ * Generates and returns a docs-only MDX story for a project's README.
+ * @param {Project | undefined} project
+ * @param {string} outputRoot
+ * @returns {string | undefined}
+ */
+export function getReadmeStoryPath(project = getProject(), outputRoot = cwd) {
+    if (!project?.path) return undefined;
+    const readmePath = join(project.path, 'README.md');
+    if (!existsSync(readmePath)) return undefined;
+
+    const outputDir = join(outputRoot, '.tmp', 'storybook-readmes');
+    const outputPath = join(outputDir, `${project.name}.mdx`);
+    let readmeImport = relative(outputDir, readmePath).replaceAll('\\', '/');
+    if (!readmeImport.startsWith('.')) readmeImport = `./${readmeImport}`;
+    let name = ucFirst(project.name.replace(/-/g, ' '));
+    if (project.name === 'ui') name = 'UI';
+    if (project.name === 'i18n') name = 'i18n';
+    if (project.name === 'list-manager') name = 'List Manager';
+    const title = getStoryCount(project) ? `${name}/README` : `Docs/${name}`;
+    const template = readFileSync(resolve(import.meta.dirname, 'readme.template.mdx'), 'utf8');
+    const content = template
+        .replaceAll('__README_IMPORT__', JSON.stringify(`${readmeImport}?raw`))
+        .replaceAll('__README_ID__', JSON.stringify(`${project.name}-readme`))
+        .replaceAll('__README_TITLE__', JSON.stringify(title));
+
+    mkdirSync(outputDir, { recursive: true });
+    if (!existsSync(outputPath) || readFileSync(outputPath, 'utf8') !== content) {
+        writeFileSync(outputPath, content);
+    }
+    return outputPath;
+}
+
+/**
  * Converts absolute story patterns to relative patterns based on the project path.
  * @param {Project | undefined} project
  * @returns {string[]} An array of relative glob patterns for Storybook stories.
@@ -137,6 +171,8 @@ export function getStories(project = getProject()) {
     }
     const path = project.path || '';
     const patterns = getStoryPatterns(project);
+    const readmeStoryPath = getReadmeStoryPath(project);
+    if (readmeStoryPath) patterns.push(readmeStoryPath);
     const rv = patterns.map(pattern => {
         if (pattern.startsWith(path)) {
             pattern = pattern.replace(path + '/', '');
@@ -235,9 +271,10 @@ export async function previewHead(head = '', options, project = getProject()) {
     await project.promise;
     const config = await project.getBuildConfig();
     const fn = config?.storybook?.previewHead;
-    const bundlePath = options.configType === 'PRODUCTION'
-        ? `/arpadroid-${project.name}.js`
-        : `/@fs/${join(project.path || cwd, 'dist', `arpadroid-${project.name}.js`)}`;
+    const bundlePath =
+        options.configType === 'PRODUCTION'
+            ? `/arpadroid-${project.name}.js`
+            : `/@fs/${join(project.path || cwd, 'dist', `arpadroid-${project.name}.js`)}`;
     const content =
         (typeof fn === 'function' && fn(head, options, project)) ||
         html`<link rel="preload" href="/i18n/en.json" as="fetch" type="application/json" crossorigin />

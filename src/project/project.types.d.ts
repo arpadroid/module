@@ -8,6 +8,7 @@ export type CompileTypesType = {
 export type ProjectCliArgsType = Record<string, unknown> & {
     watch?: boolean;
     slim?: boolean;
+    dev?: boolean;
     deps?: string;
     minify?: string;
     storybook?: number;

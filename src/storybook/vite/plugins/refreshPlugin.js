@@ -64,7 +64,7 @@ export function refreshPlugin() {
  */
 export async function sendCssRefresh(projectName, themeName, port = 6006) {
     if (!(await isHTTPServerRunning(port))) return false;
-    logTask(projectName, 'Refreshing browser', { icon: cssStamp });
+    logTask('', 'Refreshing browser', { icon: cssStamp });
 
     const searchParams = new URLSearchParams();
     themeName && searchParams.set('themeName', themeName);
@@ -88,7 +88,7 @@ export async function sendCssRefresh(projectName, themeName, port = 6006) {
 export async function sendJsRefresh(projectName, port = 6006) {
     if (!(await isHTTPServerRunning(port))) return false;
     const dateStr = new Date().toLocaleTimeString();
-    logTask('', `Refreshing bundle for ${projectName} (${dateStr})`, { icon: jsStamp });
+    logTask('', `Refreshing bundle (${dateStr})`, { icon: jsStamp });
     const searchParams = new URLSearchParams();
     projectName && searchParams.set('projectName', projectName);
     const endpoint = `http://127.0.0.1:${port}/__arpadroid/js-refresh?${searchParams.toString()}`;
