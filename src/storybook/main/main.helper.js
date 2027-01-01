@@ -5,8 +5,8 @@
  */
 
 import Project from '../../project/project.mjs';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
-import { join, relative, resolve } from 'path';
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { basename, extname, join, relative, resolve } from 'path';
 import { getProject } from '../../project/projectStore.mjs';
 import { getStoryCount, getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
 import { log } from '@arpadroid/logger';
@@ -126,36 +126,60 @@ export function customElementsPlugin() {
 }
 
 /**
- * Generates and returns a docs-only MDX story for a project's README.
+ * Generates a docs-only MDX story for a Markdown document.
  * @param {Project | undefined} project
  * @param {string} outputRoot
+ * @param {string} [documentPath]
  * @returns {string | undefined}
  */
-export function getReadmeStoryPath(project = getProject(), outputRoot = cwd) {
+export function getReadmeStoryPath(project = getProject(), outputRoot = cwd, documentPath) {
     if (!project?.path) return undefined;
-    const readmePath = join(project.path, 'README.md');
-    if (!existsSync(readmePath)) return undefined;
+    documentPath ||= join(project.path, 'README.md');
+    if (!existsSync(documentPath)) return undefined;
+
+    const isReadme = basename(documentPath).toLowerCase() === 'readme.md';
+    const name = isReadme ? 'README' : ucFirst(basename(documentPath, extname(documentPath)));
+    const id = relative(project.path, documentPath)
+        .replace(/\.mdx?$/i, '')
+        .replace(/[^a-z0-9]+/gi, '-');
+    const packageNames = /** @type {Record<string, string>} */ ({ ui: 'UI', i18n: 'i18n' });
+    const packageName = packageNames[project.name] || ucFirst(project.name.replace(/-/g, ' '));
+    const hasStories = getStoryCount(project) > 0;
+    const hasDocs = globSync('docs/**/*.{md,mdx}', { cwd: project.path }).length > 0;
+    const root = hasStories ? packageName : `Docs/${packageName}`;
+    const title = hasStories && !isReadme ? `${root}/Docs/${name}` : `${root}/${name}`;
 
     const outputDir = join(outputRoot, '.tmp', 'storybook-readmes');
-    const outputPath = join(outputDir, `${project.name}.mdx`);
-    let readmeImport = relative(outputDir, readmePath).replaceAll('\\', '/');
-    if (!readmeImport.startsWith('.')) readmeImport = `./${readmeImport}`;
-    let name = ucFirst(project.name.replace(/-/g, ' '));
-    if (project.name === 'ui') name = 'UI';
-    if (project.name === 'i18n') name = 'i18n';
-    if (project.name === 'list-manager') name = 'List Manager';
-    const title = getStoryCount(project) ? `${name}/README` : `Docs/${name}`;
-    const template = readFileSync(resolve(import.meta.dirname, 'readme.template.mdx'), 'utf8');
-    const content = template
-        .replaceAll('__README_IMPORT__', JSON.stringify(`${readmeImport}?raw`))
-        .replaceAll('__README_ID__', JSON.stringify(`${project.name}-readme`))
-        .replaceAll('__README_TITLE__', JSON.stringify(title));
+    const outputPath = join(outputDir, `${isReadme ? project.name : `${project.name}-${id}`}.mdx`);
+    let documentImport = relative(outputDir, documentPath).replaceAll('\\', '/');
+    if (!documentImport.startsWith('.')) documentImport = `./${documentImport}`;
+    const content = readFileSync(resolve(import.meta.dirname, 'readme.template.mdx'), 'utf8')
+        .replaceAll('__README_IMPORT__', JSON.stringify(`${documentImport}?raw`))
+        .replaceAll('__README_ID__', JSON.stringify(`${project.name}-${id}`))
+        .replaceAll('__README_TITLE__', JSON.stringify(!hasStories && !hasDocs ? root : title));
 
     mkdirSync(outputDir, { recursive: true });
-    if (!existsSync(outputPath) || readFileSync(outputPath, 'utf8') !== content) {
+    if (!existsSync(outputPath) || readFileSync(outputPath, 'utf8') !== content)
         writeFileSync(outputPath, content);
-    }
     return outputPath;
+}
+
+/**
+ * Generates docs-only MDX stories for a project's Markdown documents.
+ * @param {Project | undefined} project
+ * @param {string} outputRoot
+ * @returns {string[]}
+ */
+export function getDocumentationStoryPaths(project = getProject(), outputRoot = cwd) {
+    if (!project?.path) return [];
+    const projectPath = project.path;
+    const paths = [
+        join(projectPath, 'README.md'),
+        ...globSync('docs/**/*.{md,mdx}', { cwd: projectPath }).map(path => join(projectPath, path))
+    ];
+    return /** @type {string[]} */ (
+        paths.map(path => getReadmeStoryPath(project, outputRoot, path)).filter(Boolean)
+    );
 }
 
 /**
@@ -170,8 +194,7 @@ export function getStories(project = getProject()) {
     }
     const path = project.path || '';
     const patterns = getStoryPatterns(project);
-    const readmeStoryPath = getReadmeStoryPath(project);
-    if (readmeStoryPath) patterns.push(readmeStoryPath);
+    patterns.push(...getDocumentationStoryPaths(project));
     const rv = patterns.map(pattern => {
         if (pattern.startsWith(path)) {
             pattern = pattern.replace(path + '/', '');

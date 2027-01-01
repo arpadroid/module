@@ -89,5 +89,5 @@ const config = mergeObjects(defaultConfig, await getMainConfig(), {
     mergeArrays: true
 });
 
-export { getReadmeStoryPath } from './main.helper.js';
+export { getDocumentationStoryPaths, getReadmeStoryPath } from './main.helper.js';
 export default config;

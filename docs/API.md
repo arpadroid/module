@@ -1,441 +1,296 @@
 # 📚 API Reference - **_`@arpadroid/module`_**
 
-> **Comprehensive API documentation for **`@arpadroid/module`** build system and development toolkit.**
+> **_Links:_** &nbsp;&nbsp; [🏗️ Root Exports](#root-exports) &nbsp;|&nbsp;
+> [📦 Project Class](#project-class) &nbsp;|&nbsp;
+> [🚀 Usage](#usage)
 
-> Links: [🏗️ Project Class](#project-class) &nbsp;| [🧪 ProjectTest Class](#project-test-class)
+> **_Resources:_** &nbsp;&nbsp; 📖 [Build](BUILD.md) / [CLI](CLI.md) &nbsp;|&nbsp; 📝 [Changelog](../CHANGELOG.md) &nbsp;|&nbsp; 🤝 [Contributing](../README.md#contributing)
 
-<div id="project-class"></div>
+This reference documents the root package API. It intentionally excludes command implementation classes and low-level Rollup, style, type, manifest, and watcher helpers. Those helpers remain implementation details unless they are re-exported from the package root or documented as a package subpath.
 
-## 🏗️ Project Class
+<details class="toc">
+<summary><strong>📑 Table Of Contents</strong></summary>
 
-The Project class is responsible for orchestrating the build, watch, and test operations.
-It is instantiated by the CLI command **`arpadroid-build`** (see [> CLI Reference](CLI.md)).
-For more advanced scenarios, you can instantiate it programmatically in your own scripts as such:
+- [Root Exports](#root-exports)
+- [Project Class](#project-class)
+    - [Constructor](#constructor)
+    - [Primary Methods](#primary-methods)
+    - [Configuration Methods](#configuration-methods)
+    - [Project Metadata](#project-metadata)
+    - [Internal Orchestration](#internal-orchestration)
+- [Usage](#usage)
+    - [Custom Rollup Plugin](#custom-rollup-plugin)
+    - [Programmatic Build and Test](#programmatic-build-and-test)
+    - [Project and Dependency Discovery](#project-and-dependency-discovery)
+    - [Environment-Specific Config](#environment-specific-config)
+- [Package Exports](#package-exports)
+    - [Runtime](#runtime)
+    - [Shared Types and Configuration](#shared-types-and-configuration)
 
-```typescript
-import { Project, BuildConfigType } from '@arpadroid/module';
+</details>
 
-const config: BuildConfigType = {
-    buildStyles: true,
-    buildTypes: true,
-    buildI18n: true,
-    minify: true,
-    path: '/path/to/my/project',
-    style_patterns: ['/path/to/styles/**/*.scss']
-};
+<div id="root-exports"></div>
 
-// Sample usage
-const project = new Project('my-project', config);
-await project.build();
+## 🏗️ Root Exports
+
+```javascript
+import {
+    Project,
+    PROJECT_STORE,
+    getProject,
+    getProjectCI,
+    getProjectInstance,
+    getProjectName,
+    shouldLogHeading,
+    getBuild,
+    isSlim,
+    getDependencies,
+    getAllDependencies,
+    hasStyles
+} from '@arpadroid/module';
 ```
 
----
-
-### 🏗️ Constructor
-
-- `name`: `string`  
-  Project name (e.g., 'ui', 'forms'). Used to locate project directory and package
-
-- `config`: `BuildConfigType | string`  
-  Optional build configuration object
-
-### 🛠️ Methods
-
-- ```typescript
-  addEntryTypesFile(): Promise<boolean>
-  ```
-
-    Creates a combined types.compiled.d.ts file from index and types files.
-
-- ```typescript
-  build(config: BuildConfigType): Promise<boolean>
-  ```
-
-    Performs a full build: cleans, builds deps, bundles styles/i18n, runs rollup & types, starts storybook/watch as configured.
-
-- ```typescript
-  buildDependencies(buildConfig: BuildConfigType): Promise<void>
-  ```
-
-    Builds dependent @arpadroid projects in sequence with slim mode enabled.
-
-- ```typescript
-  buildStyles(config?: BuildConfigType): void
-  ```
-
-    Compiles and combines dependency styles and copies UI assets when needed.
-
-- ```typescript
-  buildTheme(theme: string, files: string[]): void
-  ```
-
-    Concatenates CSS files into final theme outputs and writes them to dist/themes.
-
-- ```typescript
-  buildTypes(rollupConfig: RollupOptions[], config: BuildConfigType): Promise<boolean>
-  ```
-
-    Coordinates type compilation, declaration bundling and distribution when enabled.
-
-- ```typescript
-  bundleI18n(config: BuildConfigType): Promise<boolean>
-  ```
-
-    Compiles i18n assets using the external i18n compiler and stores resulting files on the instance.
-
-- ```typescript
-  bundleStyles(config?: BuildConfigType): Promise<ThemesBundler | boolean>
-  ```
-
-    Uses ThemesBundler to generate theme CSS bundles for the project.
-
-- ```typescript
-  compileTypeDeclarations(_config: BuildConfigType): Promise<boolean>
-  ```
-
-    Invokes tsc to emit declaration files (watch mode supported).
-
-- ```typescript
-  compileTypes(config?: CompileTypesType): Promise<unknown[]>
-  ```
-
-    Copies \*.types.d.ts files into a temp types directory preserving structure.
-
-- ```typescript
-  distTypes(): Promise<void>
-  ```
-
-    Copies the compiled .tmp/.types directory into dist/@types.
-
-- ```typescript
-  getBuildConfig(_config?: Object): Promise<BuildConfigType>
-  ```
-
-    Merges file-level config with defaults and returns the effective build configuration.
-
-- ```typescript
-  getBuildSeconds(): string | false
-  ```
-
-    Returns the build duration in seconds formatted as a string.
-
-- ```typescript
-  getDefaultConfig(): BuildConfigType
-  ```
-
-    Returns the default build configuration used by the project.
-
-- ```typescript
-  getDependencies(sort?: string[]): string[]
-  ```
-
-    Returns the list of @arpadroid peerDependencies, optionally ordered by a provided sort array.
-
-- ```typescript
-  getFileConfig(): Promise<Object>
-  ```
-
-    Loads and returns the project's src/arpadroid.config.js configuration if present.
-
-- ```typescript
-  getInstallCmd(): string
-  ```
-
-    Returns the shell command used to install the project dependencies.
-
-- ```typescript
-  getModulePath(): string
-  ```
-
-    Returns the path to the @arpadroid/module package for this project (or the project path if it's the module itself).
-
-- ```typescript
-  getPackageJson(): Object | false
-  ```
-
-    Reads and returns the project's package.json if it exists.
-
-- ```typescript
-  getPath(): string
-  ```
-
-    Resolves the filesystem path for the project (local or in node_modules/@arpadroid/\*).
-
-- ```typescript
-  getScripts(): Object | undefined
-  ```
-
-    Returns the scripts section from the project's package.json.
-
-- ```typescript
-  getStorybookCmd(): Promise<string>
-  ```
-
-    Constructs the Storybook CLI command with the appropriate config path and port.
-
-- ```typescript
-  getStorybookConfigPath(): string
-  ```
-
-    Returns the project or fallback Storybook configuration directory path.
-
-- ```typescript
-  getThemes(): string[]
-  ```
-
-    Returns an array of theme directory names found under src/themes.
-
-- ```typescript
-  getThemesPath(): string
-  ```
-
-    Returns the path to the project's themes directory.
-
-- ```typescript
-  hasStyles(): boolean
-  ```
-
-    True if the project exposes themes under src/themes.
-
-- ```typescript
-  install(): Promise<boolean>
-  ```
-
-    Runs the install routine (removes node_modules, reinstalls and audits).
-
-- ```typescript
-  logBuild(config: BuildConfigType): void
-  ```
-
-    Emits build heading and task messages to the console based on config.
-
-- ```typescript
-  logBuildComplete(): void
-  ```
-
-    Logs a success message including total build time.
-
-- ```typescript
-  preProcessInput(input: InputOption): InputOption
-  ```
-
-    Converts a single input path to an absolute path within the project.
-
-- ```typescript
-  preProcessInputs(inputs: InputOption | InputOption[] | undefined): InputOption | InputOption[] | undefined
-  ```
-
-    Normalizes rollup input(s) by resolving project paths.
-
-- ```typescript
-  rollup(rollupConfig: RollupOptions[], config?: BuildConfigType, heading?: string): Promise<boolean>
-  ```
-
-    Runs Rollup builds for each provided configuration and writes outputs to dist.
-
-    Runs a Rollup build to produce a single dist/types.d.ts declaration file.
-
-- ```typescript
-  setConfig(config: BuildConfigType): void
-  ```
-
-    Applies and merges the provided build configuration with defaults.
-
-- ```typescript
-  test(): Promise
-  ```
-
-    Runs the project's test suite using ProjectTest.
-
-- ```typescript
-  validate(): boolean
-  ```
-
-    Checks whether the project path exists and logs an error if not.
-
-- ```typescript
-  watch(rollupConfig: RollupOptions[], { watch = WATCH, slim }: { watch?: boolean, slim?: boolean }): void
-  ```
-    Starts Rollup watcher and handles watch events and errors.
+The package does not provide a root default export. Use named imports. `ProjectTest` is an internal test orchestrator and is not exported from `@arpadroid/module`.
+
+- **`Project`** - Project lifecycle, configuration, build, test, install, and cleanup orchestration.
+- **`getBuild(projectName, config?)`** - Generates the Rollup `BuildInterface` used by `src/rollup.config.mjs`.
+- **`isSlim()`** - Reports whether the current process is running a slim/dependency build.
+- **`getProjectName()`** - Reads the current package name from `package.json` and strips the `@arpadroid/` scope.
+- **`shouldLogHeading()`** - Resolves the CLI `--logHeading` control used by build/test entry points.
+- **`getProject(name?, config?, options?)`** - Returns or creates a shared `Project` instance.
+- **`getProjectCI(options?)`** - Returns the current project with creation and error handling enabled.
+- **`getProjectInstance(name, config?, options?)`** - Creates and returns a typed project instance.
+- **`PROJECT_STORE`** - Shared registry of project instances.
+- **`getDependencies(project, sortOrOptions?, options?)`** - Resolves direct Arpadroid dependencies.
+- **`getAllDependencies(project, options?)`** - Recursively resolves transitive Arpadroid dependencies.
+- **`hasStyles(project)`** - Returns whether a project has themes and style building is not disabled.
 
 <br/>
 
-<div id="project-test-class"></div>
+<div id="project-class"></div>
 
-## 🧪 ProjectTest Class
+## 📦 Project Class
 
-> The ProjectTest class is responsible for orchestrating and running tests for a Project instance, including Node.js, Jest, and Storybook tests.
-> <br/>
-> It is used internally by the Project class through the `test` method, but can also be instantiated directly for advanced testing scenarios:
-
-```typescript
-import { Project, ProjectTest } from '@arpadroid/module';
-
-const project = new Project('my-project');
-const tester = new ProjectTest(project, { jest: true, storybook: true });
-await tester.test();
-```
+`Project` is the primary public class. It resolves a local or installed package, loads `package.json`, combines build configuration, and orchestrates dependencies, assets, Rollup, declarations, manifests, tests, and cleanup.
 
 ### 🏗️ Constructor
 
-- `project`: `Project`  
-   Project instance to test (required)
+```typescript
+new Project(name: string, config?: BuildConfigType)
+```
 
-- `config`: `ProjectTestConfigType`  
-   Optional test configuration object
+- **`name`** — `string`  
+  Unscoped project name, such as `ui`, `forms`, or `tools`.
 
-### 🛠️ Methods
+- **`config`** — `BuildConfigType` (default: `{}`)  
+  Initial constructor configuration. It is resolved with file config and per-build config during `getBuildConfig()` and `build()`.
 
-- ```typescript
-  getDefaultConfig(): ProjectTestConfigType
-  ```
+The constructor starts asynchronous package initialization and stores the result in `project.promise`. Public methods that need initialization await it internally, but direct callers may use `await project.promise` before reading `pkg`, `scripts`, or `valid`.
 
-    Returns the default test configuration used by ProjectTest.
+```javascript
+import { Project } from '@arpadroid/module';
 
-- ```typescript
-  getJestConfigLocation(): string
-  ```
+const project = new Project('ui', { path: '/workspace/ui' });
+await project.promise;
+await project.build({ minify: true });
+```
 
-    Returns the path to the Jest configuration file for the project.
+### 🛠️ Primary Methods
 
-- ```typescript
-  isStorybookCIRunning(): boolean
-  ```
+- **`build(config?: BuildConfigType): Promise<boolean>`**  
+  Runs the complete build lifecycle: configuration, dependency builds, styles, i18n, Rollup, declarations, manifests, deferred work, Storybook startup, and build hooks.
 
-    Checks if the Storybook CI server is running.
+- **`test(config?: ProjectTestConfigType): Promise<boolean | ProjectTestResponseType>`**  
+  Runs the internal test orchestrator. The actual response depends on enabled Jest, Storybook, and project test hooks.
 
-- ```typescript
-  runTest(config?: ProjectTestConfigType): Promise<boolean | unknown>
-  ```
+- **`clean(options?: { reInstall?: boolean; reBuild?: boolean }): Promise<boolean>`**  
+  Removes generated/install state. Reinstallation defaults to `true`; set `reInstall: false` for cleanup only and `reBuild: true` to rebuild afterward.
 
-    Runs the main test routine, orchestrating build and test execution.
+- **`install(): SpawnSyncReturns`**  
+  Runs the synchronous project install command (`npm install --include=peer` followed by `npm audit fix --include=peer`).
 
-- ```typescript
-  setConfig(config: ProjectTestConfigType): void
-  ```
+- **`close(): Promise<void>`**  
+  Closes type, Rollup, and registered watcher resources.
 
-    Applies and merges the provided test configuration with defaults.
+- **`validate(): true | string`**  
+  Validates that the resolved project path exists. Returns an error string for an invalid project.
 
-- ```typescript
-  startStorybookCI(): Promise<Buffer>
-  ```
+### ⚙️ Configuration Methods
 
-    Starts the Storybook server in CI mode.
+- **`getConfig(): Promise<BuildConfigType>`**  
+  Waits for package initialization and returns the effective build configuration.
 
-- ```typescript
-  stopStorybookCI(): Promise<Buffer>
-  ```
+- **`getBuildConfig(config?: BuildConfigType, useCache?: boolean): Promise<BuildConfigType>`**  
+  Resolves constructor, file, per-build, and CLI-derived configuration. Use `useCache: false` during a fresh build.
 
-    Stops the Storybook CI server if running.
+- **`getDefaultConfig(): BuildConfigType`**  
+  Returns the constructor-level defaults (`logHeading: true`). Build-stage defaults are merged later by the build helpers.
 
-- ```typescript
-  test(config?: ProjectTestConfigType): Promise<object>
-  ```
+- **`setConfig(config: BuildConfigType): void`**  
+  Replaces constructor config merged over `getDefaultConfig()`. Call `getBuildConfig()` afterward to resolve the complete effective configuration.
 
-    Runs all configured tests (Node.js, Jest, Storybook) and returns a result object.
+- **`getBuildConstants(): { SLIM?: boolean; MINIFY?: boolean; STORYBOOK?: number }`**  
+  Returns process-level values captured when the module's build helpers were loaded.
 
-- ```typescript
-  testJest(config: ProjectTestConfigType): Promise<Buffer | string>
-  ```
+- **`getBuildSeconds(): string | false | 0 | undefined`**  
+  Returns the elapsed build time as a two-decimal string when start and end timestamps exist.
 
-    Runs Jest tests if configured.
+### 📁 Project Metadata
 
-- ```typescript
-  testNodeJS(config: ProjectTestConfigType): Promise<boolean | unknown>
-  ```
+- **`getPath(config?: BuildConfigType, name?: string): string | undefined`**  
+  Resolves the project directory from an existing path, explicit config, the current directory, or `node_modules/@arpadroid`.
 
-    Runs Node.js tests if present.
+- **`getScripts(): Record<string, string | undefined>`**  
+  Returns the package's npm scripts.
 
-- ```typescript
-  testStorybook(config?: ProjectTestConfigType): Promise<void>
-  ```
-    Runs Storybook tests if configured.
+- **`getModulePath(): string`**  
+  Returns the installed `@arpadroid/module` source root used for shared configs and binaries.
 
-## 🚀 Advanced Usage
+- **`getDependencies(sortOrder?: string[]): DependencyPointerType[]`**  
+  Returns direct Arpadroid dependency descriptors sorted by the configured dependency order.
 
-Complex use cases and integration patterns.
+- **`getParentProject(): Promise<Project | null>`**  
+  Returns the registered parent project for a nested dependency build.
+
+- **`getParentConfig(): Promise<BuildConfigType | undefined>`**  
+  Returns the parent project's effective config when one exists.
+
+- **`getParentConfigValue(key: keyof BuildConfigType): Promise<unknown>`**  
+  Reads one config value from the parent project.
+
+- **`getInstallCmd(): string`**  
+  Returns the shell command used by `install()`.
+
+- **`getUpdateCmd(): string`**  
+  Returns the package update command used by workspace scripts.
+
+### Internal Orchestration
+
+The class also contains methods for Rollup config loading, path preprocessing, watcher events, dependency builds, i18n, deferred operations, and build logging. They are public JavaScript methods but are implementation-facing; they are intentionally not itemized here to avoid treating internals as a stable consumer contract. Use `build()`, `test()`, `getBuild()`, exported dependency helpers, or a project hook instead.
+<br/>
+
+<br/>
+
+<div id="usage"></div>
+
+## 🚀 Usage
 
 ### Custom Rollup Plugin
 
-Add a custom Rollup plugin to your build:
+Export the `build` array from the generated `BuildInterface`; do not export the entire interface as a Rollup config.
 
 ```javascript
-// rollup.config.js
+// src/rollup.config.mjs
 import { getBuild } from '@arpadroid/module';
 
-function myCustomPlugin() {
+function replaceMarker() {
     return {
-        name: 'my-plugin',
-        transform(code, id) {
-            // Your transformation logic
-            return code;
+        name: 'replace-marker',
+        transform(code) {
+            return code.replaceAll('__BUILD_MARKER__', 'production');
         }
     };
 }
 
-export default getBuild('my-project', {
+const { build } = getBuild('my-project', {
     buildType: 'uiComponent',
-    plugins: [myCustomPlugin()],
+    plugins: [replaceMarker()],
     minify: true
 });
+
+export default build;
 ```
 
-### Programmatic Testing
-
-Run tests programmatically from Node.js:
+### Programmatic Build and Test
 
 ```javascript
-import Project from '@arpadroid/module';
+import { Project } from '@arpadroid/module';
 
 const project = new Project('ui');
+await project.promise;
 
-// Run tests
-await project.test({
+await project.build({ minify: true });
+const result = await project.test({
     jest: true,
     storybook: true,
-    ci: true
+    slim: true
 });
 
-console.log('All tests passed!');
+if (result && result.success === false) {
+    process.exitCode = 1;
+}
 ```
 
-### Environment-Specific Builds
+`Project.test()` uses an internal orchestrator, but callers should pass `ProjectTestConfigType` and invoke it through `Project.test()`.
 
-Configure builds based on environment:
+### Project and Dependency Discovery
 
 ```javascript
-// arpadroid.config.js
-const isDev = process.env.NODE_ENV === 'development';
-const isProd = process.env.NODE_ENV === 'production';
+import { getProject, getDependencies, getAllDependencies, hasStyles } from '@arpadroid/module';
+
+const project = getProject();
+if (!project) throw new Error('No current Arpadroid project');
+
+await project.promise;
+const direct = getDependencies(project);
+const transitive = await getAllDependencies(project, { maxDepth: 10 });
+const buildsStyles = hasStyles(project);
+
+console.log({ direct, transitive, buildsStyles });
+```
+
+`getDependencies()` returns `DependencyPointerType` objects containing `name` and `path`, plus a `project` field after recursive resolution. It does not return package-name strings.
+
+### Environment-Specific Config
+
+```javascript
+// src/arpadroid.config.js
+const isProduction = process.env.NODE_ENV === 'production';
 
 export default {
     buildStyles: true,
-    buildTypes: !isDev, // Skip types in dev for faster builds
-    buildI18n: isProd, // Only bundle i18n in production
-    buildDeps: isProd,
-    minify: isProd
+    buildTypes: isProduction,
+    buildI18n: isProduction,
+    buildDeps: isProduction,
+    minify: isProduction
 };
 ```
 
----
+<br/>
 
 ## 📦 Package Exports
 
-Available import paths from @arpadroid/module:
+### Runtime
 
-```javascript
-// Main exports
-import Project from '@arpadroid/module';
-import { getBuild, isSlim } from '@arpadroid/module';
+| Import                                     | Purpose                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `@arpadroid/module`                        | `Project`, project-store helpers, `getBuild`, `isSlim`, dependency helpers, and `hasStyles` |
+| `@arpadroid/module/arpadroid.config`       | Default build configuration                                                                 |
+| `@arpadroid/module/storybook/helper`       | Storybook helper functions and types                                                        |
+| `@arpadroid/module/storybook/main`         | Shared Storybook main configuration                                                         |
+| `@arpadroid/module/storybook/preview`      | Shared Storybook preview configuration                                                      |
+| `@arpadroid/module/storybook/addons`       | Addon entry point                                                                           |
+| `@arpadroid/module/storybook/middleware`   | Storybook middleware preset                                                                 |
+| `@arpadroid/module/storybook/manager`      | Storybook manager preset                                                                    |
+| `@arpadroid/module/storybook/decorators`   | Preview decorators                                                                          |
+| `@arpadroid/module/storybook/usage`        | Usage addon component                                                                       |
+| `@arpadroid/module/storybook/usageWrapper` | Usage addon wrapper                                                                         |
+| `@arpadroid/module/vitest/config`          | Shared Vitest browser/Storybook configuration                                               |
+| `@arpadroid/module/jest/config`            | Shared Jest configuration                                                                   |
+| `@arpadroid/module/jest/config/node`       | Node Jest environment                                                                       |
+| `@arpadroid/module/jest/config/jsdom`      | jsdom Jest environment                                                                      |
+| `@arpadroid/module/jest/setup`             | Shared Jest setup module                                                                    |
 
-// Storybook utilities
-import { getStorybookContext } from '@arpadroid/module/storybook/test';
-import decorators from '@arpadroid/module/storybook/decorators';
+### Shared Types and Configuration
 
-// Configuration presets
-import storybookMain from '@arpadroid/module/storybook/main';
-import storybookPreview from '@arpadroid/module/storybook/preview';
-
-// TypeScript types
-import type { ProjectConfig } from '@arpadroid/module';
+```typescript
+import type {
+    BuildConfigType,
+    BuildInterface,
+    ProjectTestConfigType,
+    ProjectTestResponseType,
+    DependencyPointerType
+} from '@arpadroid/module/types';
 ```
+
+The package also exports `@arpadroid/module/tsconfig` for TypeScript configuration and `@arpadroid/module/eslint/config` for the shared ESLint configuration.
