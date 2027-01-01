@@ -10,12 +10,11 @@ import { join, relative, resolve } from 'path';
 import { getProject } from '../../project/projectStore.mjs';
 import { getStoryCount, getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
 import { log } from '@arpadroid/logger';
-import { getAliasResolutions } from './mainResolutions.js';
+import { getAliasResolutions, modulesRoot } from './mainResolutions.js';
 import { ucFirst } from '@arpadroid/tools-iso';
 
 const cwd = process.cwd();
 const html = String.raw;
-const modulesRoot = resolve(import.meta.dirname, '../../..', 'node_modules');
 const addonsRoot = resolve(modulesRoot, '@storybook');
 
 /**

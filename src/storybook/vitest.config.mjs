@@ -11,7 +11,7 @@ import { getStorybookCmd, getStorybookPort } from '../project/helpers/storybook/
 import { getStorybookConfigPath } from '../project/helpers/storybook/projectStorybook.helper.js';
 import { getSetupFilePathAliases } from './main/main.helper.js';
 import { getBrowsersConfig } from './vitest.helper.js';
-import { getAlias } from './main/mainResolutions.js';
+import { getAlias, modulesRoot } from './main/mainResolutions.js';
 
 const project = /** @type {import('../project/project.mjs').default} */ (getProject());
 const configDir = getStorybookConfigPath(project);
@@ -53,7 +53,7 @@ const aliases = /** @type {import('vite').Alias[]} */ ([
     getAlias('react/jsx-runtime'),
     {
         find: '@vitest/coverage-v8',
-        replacement: join(moduleRoot, 'node_modules/@vitest/coverage-v8/dist')
+        replacement: join(modulesRoot, '@vitest', 'coverage-v8', 'dist')
     }
 ]);
 

@@ -13,6 +13,7 @@ import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { join, resolve } from 'path';
 import { getProject } from '../../projectStore.mjs';
+import { modulesRoot } from '../../../storybook/main/mainResolutions.js';
 
 const cwd = process.cwd();
 const argv = /** @type {{watch?: boolean, storybook?: number}} */ (yargs(hideBin(process.argv)).argv || {});
@@ -152,31 +153,26 @@ export function getStorybookConfigPath(project) {
 
 /**
  * Returns the Vite preview script path.
- * @param {Project} project
  * @returns {string}
  */
-export function getHTTPServerScript(project) {
-    return `${project.getModulePath()}/node_modules/vite/bin/vite.js`;
+export function getHTTPServerScript() {
+    return join(modulesRoot, 'vite', 'bin', 'vite.js');
 }
 
 /**
  * Returns the storybook script path.
- * @param {Project} project
  * @returns {string}
  */
-export function getStorybookScript(project) {
-    return `${project.getModulePath()}/node_modules/.bin/storybook`;
+export function getStorybookScript() {
+    return join(modulesRoot, '.bin', 'storybook');
 }
 
 /**
  * Returns the Vitest script path.
- * @param {Project} project
  * @returns {string}
  */
-export function getStorybookTestScript(project) {
-    const modulePath = project.getModulePath();
-    const script = `${modulePath}/node_modules/.bin/vitest`;
-    return script;
+export function getStorybookTestScript() {
+    return join(modulesRoot, '.bin', 'vitest');
 }
 
 /**
@@ -202,7 +198,7 @@ export function getStorybookVitestConfigPath(project) {
  * @returns {string}
  */
 export function getHTTPServerCmd(project, port) {
-    const viteScript = getHTTPServerScript(project);
+    const viteScript = getHTTPServerScript();
     return `${viteScript} preview --outDir storybook-static --host 127.0.0.1 --port ${port} --strictPort`;
 }
 
@@ -215,7 +211,7 @@ export function getHTTPServerCmd(project, port) {
  */
 export function getStorybookCmd(project, port, open = true) {
     const configPath = getStorybookConfigPath(project);
-    const script = getStorybookScript(project);
+    const script = getStorybookScript();
     const openFlag = open ? ' --open' : '';
     return `node ${script} dev -p ${port} --host localhost -c "${configPath}"${openFlag}`;
 }
@@ -227,7 +223,7 @@ export function getStorybookCmd(project, port, open = true) {
  */
 export function getStorybookBuildCmd(project) {
     const configPath = getStorybookConfigPath(project);
-    const script = getStorybookScript(project);
+    const script = getStorybookScript();
     return `node ${script} build -c "${configPath}"`;
 }
 
@@ -237,7 +233,7 @@ export function getStorybookBuildCmd(project) {
  * @returns {string}
  */
 export function getStorybookTestCmd(project) {
-    const script = getStorybookTestScript(project);
+    const script = getStorybookTestScript();
     const vitestConfig = getStorybookVitestConfigPath(project);
     const run = !argv.watch ? '--run' : '';
     const watch = argv.watch ? '--watch' : '';

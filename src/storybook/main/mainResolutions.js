@@ -2,11 +2,12 @@
  * @typedef {import('./main.types.js').ResolutionTypes} ResolutionTypes
  * @typedef {import('./main.types.js').ResolutionType} ResolutionType
  */
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
 
 export const moduleRoot = resolve(import.meta.dirname, '../../..');
-export const addonVitestPath = join(moduleRoot, 'node_modules', '@storybook', 'addon-vitest', 'dist');
-export const modulesRoot = join(moduleRoot, 'node_modules');
+export const modulesRoot = dirname(dirname(fileURLToPath(import.meta.resolve('vitest/package.json'))));
+export const addonVitestPath = join(modulesRoot, '@storybook', 'addon-vitest', 'dist');
 export const storybookPath = join(modulesRoot, 'storybook', 'dist');
 export const vitestPath = join(modulesRoot, 'vitest', 'dist');
 export const addonDocsPath = join(modulesRoot, '@storybook', 'addon-docs', 'dist');

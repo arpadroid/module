@@ -2,46 +2,61 @@
 import { realpathSync, unlinkSync, rmSync, symlinkSync, lstatSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { getProject } from '../projectStore.mjs';
-import { getAllDependencies } from '../../index.js';
+import { getAllDependencies, Project } from '../../index.js';
 import { existsSync } from 'fs';
 import { log } from '@arpadroid/logger';
 
 /**
+ * @param {Project} proj
+ * @param {string} depName
+ * @returns {string}
+ */
+export function getLinkPath(proj, depName) {
+    return join(proj?.getPath() || process.cwd(), 'node_modules', '@arpadroid', depName);
+}
+
+/**
+ * @param {Project} project
+ * @param {Project} dep
+ * @returns {string}
+ */
+export function getLocalDepPath(project, dep) {
+    let depPath = dep?.getPath() || '';
+    if (depPath.includes('/node_modules/')) {
+        const realPath =
+            project.name === 'test-project'
+                ? realpathSync(dirname(project?.getPath() || '') + '../../../')
+                : join(dirname(project?.getPath() || ''));
+        depPath = depPath.replace(project.getPath() + '/node_modules/@arpadroid', realPath);
+    }
+    return depPath;
+}
+
+/**
  * Links local Arpadroid dependencies.
+ * @param {Project | undefined} proj
  * @param {{ showLogs?: boolean }} options
  * @returns {Promise<boolean | undefined>} True if linking succeeded.
  */
-export async function linkProjects(options = {}) {
+export async function linkProjects(proj = getProject(), options = {}) {
     const { showLogs = true } = options;
-    const proj = getProject();
     if (!proj) return;
     const projects = proj && (await getAllDependencies(proj));
-
-    if (showLogs) {
-        log.task('', 'Linking projects', { icon: '🔗' });
-    }
-
-    for (const { path: linkPath, project: dep, name } of projects) {
-        let depPath = dep?.getPath();
-        if (!depPath) continue;
-        if (depPath.includes('/node_modules/')) {
-            depPath = depPath.replace(
-                proj.getPath() + '/node_modules/@arpadroid',
-                join(dirname(proj?.getPath() || ''))
-            );
+    showLogs && log.task('', 'Linking projects', { icon: '🔗' });
+    for (const { project: dep, name } of projects) {
+        if (!dep) continue;
+        const linkPath = getLinkPath(proj, name);
+        if (existsSync(linkPath)) {
+            const depPath = getLocalDepPath(proj, dep);
+            const isLink = lstatSync(linkPath).isSymbolicLink();
+            const isDirectory = lstatSync(linkPath).isDirectory();
+            if (isDirectory) {
+                rmSync(linkPath, { recursive: true });
+            } else if (isLink) {
+                unlinkSync(linkPath);
+            }
+            symlinkSync(depPath, linkPath, 'dir');
         }
-        if (!existsSync(depPath)) continue;
-        if (realpathSync(linkPath) === depPath) continue;
-        const isLink = lstatSync(linkPath).isSymbolicLink();
-        const isDirectory = lstatSync(linkPath).isDirectory();
-
-        if (isDirectory) {
-            rmSync(linkPath, { recursive: true });
-        } else if (isLink) {
-            unlinkSync(linkPath);
-        }
-        symlinkSync(depPath, linkPath, 'dir');
-        if (showLogs) log.task('@arpadroid/' + name, 'linked', { icon: '🔗' });
     }
 
     return true;

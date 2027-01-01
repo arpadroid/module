@@ -8,27 +8,28 @@
     "exports": "./dist/arpadroid-test-project.js",
     "scripts": {
         "build": "arpadroid-build --minify",
-        "dev": "arpadroid-build --watch --storybook",
+        "dev": "arpadroid-build --watch --storybook --devnpm ",
         "test": "arpadroid-test --storybook --jest --ci",
         "clean": "arpadroid-clean"
     },
     "peerDependencies": {
-        "@arpadroid/i18n": "^1.0.8",
-        "@arpadroid/tools": "^0.1.2",
-        "@arpadroid/ui": "^0.0.2",
-        "@arpadroid/signals": "^0.0.2",
-        "@arpadroid/tools-iso": "^0.0.4"
+        "@arpadroid/i18n": "^1.1.3",
+        "@arpadroid/tools": "^1.1.3",
+        "@arpadroid/ui": "^1.1.3"
     },
     "devDependencies": {
-        "@arpadroid/i18n": "^1.0.8",
-        "@arpadroid/module": "file:../..",
-        "@arpadroid/signals": "^0.0.2",
-        "@arpadroid/tools": "^0.1.2",
-        "@arpadroid/tools-iso": "^0.0.4",
-        "@arpadroid/ui": "^0.0.2",
-        "@babel/preset-env": "8.0.2"
+        "@arpadroid/i18n": "^1.1.3",
+        "@arpadroid/module": "file:../../../module",
+        "@arpadroid/ui": "^1.1.3",
+        "@babel/core": "^8.1.9",
+        "@babel/preset-env": "^8.1.5",
+        "glob": "^15.0.20",
+        "jsdom": "^31.3.0"
     },
-    "allowScripts": {
-        "file:../../../..": true
+    "overrides": {
+        "@types/jsdom": "^30.0.0",
+        "glob": "$glob",
+        "jsdom": "$jsdom",
+        "minimatch": "^11.0.8"
     }
 }

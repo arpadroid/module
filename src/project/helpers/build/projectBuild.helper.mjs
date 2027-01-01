@@ -256,7 +256,7 @@ export function getDependencies(project, sortOrOptions = DEPENDENCY_SORT, opt = 
     if (includeConfigDeps) {
         for (const name of deps ?? []) {
             if (!existingNames.has(name)) {
-                packages.push({ name, path: `${project.path}/node_modules/@arpadroid/${name}` });
+                packages.push({ name, path: `${project.getPath()}/node_modules/@arpadroid/${name}` });
             }
         }
     }
