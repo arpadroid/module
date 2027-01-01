@@ -11,18 +11,18 @@
 <details class="toc">
 <summary><strong>📑 Table Of Contents</strong></summary>
 
-- [Features](#features)
+- [Features](#-features)
 - [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Configuration](#configuration)
-- [Package Exports](#package-exports)
-- [CLI Commands](#cli-commands)
-- [Advanced Usage](#advanced-usage)
-- [File Outputs](#file-outputs)
-- [Tooling Included](#tooling-included)
-- [Arpadroid Ecosystem](#arpadroid-ecosystem)
+- [Quick Start](#-quick-start)
+- [Configuration](#-configuration)
+- [Package Exports](#-package-exports)
+- [CLI Commands](#-cli-commands)
+- [Advanced Usage](#-advanced-usage)
+- [File Outputs](#-file-outputs)
+- [Tooling Included](#-tooling-included)
+- [Arpadroid Ecosystem](#-arpadroid-ecosystem)
 - [Contributing](#contributing)
-- [License](#license)
+- [License](#-license)
 
 </details>
 
