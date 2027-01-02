@@ -198,15 +198,7 @@
     "overrides": {
         "@types/jsdom": "^30.0.0",
         "jsdom": "$jsdom",
-        "@jest/reporters": {
-            "glob": "$glob"
-        },
-        "jest-config": {
-            "glob": "$glob"
-        },
-        "jest-runtime": {
-            "glob": "$glob"
-        },
+        "glob": "$glob",
         "test-exclude": {
             "glob": "$glob",
             "minimatch": "^11.0.8"
