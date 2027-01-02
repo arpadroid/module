@@ -1,10 +1,19 @@
+/* eslint-disable security/detect-non-literal-fs-filename */
 import { spyOn } from 'jest-mock';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 import Project from '../../project.mjs';
 import { TEST_PROJECT_PATH } from '../../tests/projectTest.util.mjs';
-import { getStorybookCmd, getStorybookConfigPath, runStorybook } from './projectStorybook.helper.js';
-import { previewHead } from '../../../storybook/main/main.helper.js';
-import { describe, expect, beforeAll, test } from '@jest/globals';
+import {
+    closeStorybook,
+    getStorybookCmd,
+    getStorybookConfigPath,
+    runStorybook
+} from './projectStorybook.helper.js';
+import { getReadmeStoryPath, previewHead } from '../../../storybook/main/main.helper.js';
+import { describe, expect, beforeAll, test, jest } from '@jest/globals';
 describe('Project Storybook Helper', () => {
     /** @type {Project} */
     let project;
@@ -53,13 +62,45 @@ describe('Project Storybook Helper', () => {
         expect(await previewHead('', production, project)).toContain('src="/arpadroid-test-project.js"');
     });
 
+    test('groups the README under docs when configured stories are linked dependencies', () => {
+        const outputRoot = mkdtempSync(join(tmpdir(), 'storybook-readme-'));
+        const originalBuildConfig = project.buildConfig;
+        const projectPath = project.path;
+        expect(projectPath).toBeDefined();
+        if (!projectPath) return;
+        project.buildConfig = {
+            storybook: {
+                stories: [join(projectPath, 'node_modules/@arpadroid/ui')]
+            }
+        };
+        try {
+            const path = getReadmeStoryPath(project, outputRoot);
+            expect(path).toBeDefined();
+            if (!path) return;
+            expect(readFileSync(path, 'utf8')).toContain('title="Docs/Test project"');
+        } finally {
+            project.buildConfig = originalBuildConfig;
+            rmSync(outputRoot, { recursive: true, force: true });
+        }
+    });
+
     test('Calls runStorybook without a port and does not execute', async () => {
         const result = await runStorybook(project, { slim: false });
         expect(result).toBe(false);
     });
 
-    // test('Calls runStorybook with a port and spawns process', async () => {
-    //     const result = await runStorybook(project, { slim: false, storybook_port: 6006 }, { stdio: 'pipe' });
-    //     expect(result).toBe(0);
-    // });
+    test('closes owned Storybook source watchers and timers', async () => {
+        const close = jest.fn(() => Promise.resolve());
+        const fakeProject = /** @type {any} */ ({
+            name: 'watch-cleanup',
+            storybookSourceWatcher: { close },
+            storybookDebounceTimer: setTimeout(() => {}, 10000)
+        });
+
+        await closeStorybook(fakeProject);
+
+        expect(close).toHaveBeenCalledTimes(1);
+        expect(fakeProject.storybookSourceWatcher).toBeUndefined();
+        expect(fakeProject.storybookDebounceTimer).toBeUndefined();
+    });
 });

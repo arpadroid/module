@@ -20,7 +20,7 @@ const config = {
         },
         watch: {
             ignored: [
-                /node_modules\/(?!@arpadroid\/)/,
+                '**/node_modules/**',
                 '**/.git/**',
                 '**/dist/**/@types/**',
                 '**/src/themes/**/*.{css,scss}',

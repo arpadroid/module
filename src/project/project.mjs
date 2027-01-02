@@ -21,7 +21,7 @@ import { IS_DEV } from './helpers/build/projectBuild.helper.mjs';
 import { buildDependencies, getPackageJson, getDependencies } from './helpers/build/projectBuild.helper.mjs';
 import { getBuildConfig, cleanupFiles, runHook } from './helpers/build/projectBuild.helper.mjs';
 
-import { runStorybook } from './helpers/storybook/projectStorybook.helper.js';
+import { closeStorybook, runStorybook } from './helpers/storybook/projectStorybook.helper.js';
 import { buildTypes } from './helpers/types/projectTypes.helper.mjs';
 import { buildCustomElementsManifest, updateManifest } from './helpers/manifest/projectManifest.helper.mjs';
 import { bundleStyles, compileStyles } from './helpers/styles/projectStyles.helper.js';
@@ -35,7 +35,6 @@ import { linkProjects } from './helpers/linkProjects.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const cwd = process.cwd();
-/** @type {ProjectCliArgsType} */
 
 class Project {
     ////////////////////////////////
@@ -56,10 +55,16 @@ class Project {
         this.pkg = {};
         /** @type {import('rollup').RollupWatcher[]} */
         this.watchers = [];
+        /** @type {Project[]} */
+        this.dependencyProjects = [];
         /** @type {import('rollup').RollupWatcher | undefined} */
         this.watcher = undefined;
         /** @type {import('child_process').ChildProcess | undefined} */
         this.typesWatcher = undefined;
+        /** @type {import('chokidar').FSWatcher | undefined} */
+        this.storybookSourceWatcher = undefined;
+        /** @type {ReturnType<typeof setTimeout> | undefined} */
+        this.storybookDebounceTimer = undefined;
         /** @type {I18nFilePayloadType[]} */
         this.i18nFiles = [];
         /** @type {{name: string, description: string, operation: () => Promise<unknown>}[]} */
@@ -73,7 +78,7 @@ class Project {
 
     async initialize() {
         bind(this, 'handleCloseSignal');
-        if (!this.config?.isDependency) {
+        if (!this.config?.isDependency && !process.env.ARPADROID_STORYBOOK_CHILD) {
             process.on('SIGINT', this.handleCloseSignal);
             process.on('SIGTERM', this.handleCloseSignal);
         }
@@ -341,6 +346,7 @@ class Project {
      * @returns {Promise<BuildConfigType>}
      */
     async initializeBuild(clientConfig = {}) {
+        await this.close();
         this.deferredOperations = [];
         this.buildStartTime = Date.now();
         const config = await this.getBuildConfig(clientConfig, false);
@@ -408,7 +414,7 @@ class Project {
                 doneMessage: 'Dependencies done.'
             });
         const response = await promise;
-        this.dependencyProjects = projects;
+        this.dependencyProjects = projects || [];
         for (const dependency of projects || []) {
             if (
                 existsSync(`${dependency.path}/tsconfig.json`) ||
@@ -617,24 +623,26 @@ class Project {
      * @returns {Promise<void>}
      */
     async close() {
-        if (this.typesWatcher && this.typesWatcher.exitCode === null) {
-            this.typesWatcher.kill();
-            this.typesWatcher = undefined;
+        const dependencyProjects = /** @type {Project[]} */ (this.dependencyProjects || []);
+        for (const dependency of dependencyProjects) {
+            await dependency.close();
         }
-        if (this.watcher) {
-            this.watcher.close();
-            this.watcher = undefined;
+        this.dependencyProjects = [];
+        this.themesBundler?.commonTheme?.clearWatchers?.();
+        for (const theme of this.themesBundler?.themes || []) {
+            theme.clearWatchers?.();
         }
-        if (Array.isArray(this.watchers)) {
-            for (const watcher of this.watchers) {
-                if (typeof watcher?.close === 'function') {
-                    watcher.close();
-                }
-            }
-        }
+        this.themesBundler = undefined;
 
+        if (this.typesWatcher?.exitCode === null) {
+            this.typesWatcher.kill();
+        }
+        this.typesWatcher = undefined;
+
+        await Promise.all([this.watcher, ...this.watchers].map(watcher => watcher?.close?.()));
+        this.watcher = undefined;
         this.watchers = [];
-        return Promise.resolve();
+        await closeStorybook(this);
     }
 
     /**

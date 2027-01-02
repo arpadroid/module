@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const DEBUG = false;
+const WATCH_FILE_PATTERN = /\.(?:[cm]?[jt]s|jsx|tsx|json)$/i;
 
 /**
  * @param {string} directory
@@ -36,8 +37,8 @@ export default function watchDeps(project) {
         buildStart() {
             dependencyFiles ??= project.getDependencies().map(({ name, path }) => {
                 const distFile = join(path, 'dist', `arpadroid-${name}.js`);
-                const sourceFiles = getFiles(join(path, 'src')).filter(
-                    file => !/\.(css|scss|sass|less)$/i.test(file)
+                const sourceFiles = getFiles(join(path, 'src')).filter(file =>
+                    WATCH_FILE_PATTERN.test(file)
                 );
                 return {
                     path,

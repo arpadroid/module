@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { cssStamp, jsStamp, logTask } from '@arpadroid/logger';
+import { cssStamp, logTask } from '@arpadroid/logger';
 import { isHTTPServerRunning } from '@arpadroid/tools-node';
 
 /**
@@ -88,7 +88,7 @@ export async function sendCssRefresh(projectName, themeName, port = 6006) {
 export async function sendJsRefresh(projectName, port = 6006) {
     if (!(await isHTTPServerRunning(port))) return false;
     const dateStr = new Date().toLocaleTimeString();
-    logTask('', `Refreshing bundle (${dateStr})`, { icon: jsStamp });
+    logTask('', `Refreshing bundle (${dateStr})`, { icon: '🔁' });
     const searchParams = new URLSearchParams();
     projectName && searchParams.set('projectName', projectName);
     const endpoint = `http://127.0.0.1:${port}/__arpadroid/js-refresh?${searchParams.toString()}`;

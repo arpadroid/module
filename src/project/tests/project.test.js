@@ -143,4 +143,27 @@ describe('Project watch() method', () => {
         expect(kill).toHaveBeenCalledTimes(1);
         expect(watchedProject.typesWatcher).toBeUndefined();
     });
+
+    test('closes dependency and style watchers', async () => {
+        const closeDependency = jest.fn(() => Promise.resolve());
+        const closeCommonTheme = jest.fn(() => Promise.resolve());
+        const closeTheme = jest.fn(() => Promise.resolve());
+        const watchedProject = Object.create(Project.prototype);
+        watchedProject.dependencyProjects = [{ close: closeDependency }];
+        watchedProject.typesWatcher = undefined;
+        watchedProject.watcher = undefined;
+        watchedProject.watchers = [];
+        watchedProject.themesBundler = {
+            commonTheme: { clearWatchers: closeCommonTheme },
+            themes: [{ clearWatchers: closeTheme }]
+        };
+
+        await watchedProject.close();
+
+        expect(closeDependency).toHaveBeenCalledTimes(1);
+        expect(closeCommonTheme).toHaveBeenCalledTimes(1);
+        expect(closeTheme).toHaveBeenCalledTimes(1);
+        expect(watchedProject.dependencyProjects).toEqual([]);
+        expect(watchedProject.themesBundler).toBeUndefined();
+    });
 });

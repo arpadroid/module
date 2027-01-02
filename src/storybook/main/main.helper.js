@@ -5,10 +5,10 @@
  */
 
 import Project from '../../project/project.mjs';
-import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
-import { basename, extname, join, relative, resolve } from 'path';
+import { existsSync, globSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'fs';
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'path';
 import { getProject } from '../../project/projectStore.mjs';
-import { getStoryCount, getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
+import { getStories as getProjectStories, getStoryPatterns } from '../../project/helpers/storybook/projectStorybook.helper.js';
 import { log } from '@arpadroid/logger';
 import { getAliasResolutions, modulesRoot } from './mainResolutions.js';
 import { ucFirst } from '@arpadroid/tools-iso';
@@ -144,7 +144,16 @@ export function getReadmeStoryPath(project = getProject(), outputRoot = cwd, doc
         .replace(/[^a-z0-9]+/gi, '-');
     const packageNames = /** @type {Record<string, string>} */ ({ ui: 'UI', i18n: 'i18n' });
     const packageName = packageNames[project.name] || ucFirst(project.name.replace(/-/g, ' '));
-    const hasStories = getStoryCount(project) > 0;
+    const projectRoot = realpathSync(project.path);
+    const hasStories = getProjectStories(project).some(storyPath => {
+        const relativePath = relative(projectRoot, realpathSync(storyPath));
+        return (
+            relativePath !== '' &&
+            relativePath !== '..' &&
+            !relativePath.startsWith(`..${sep}`) &&
+            !isAbsolute(relativePath)
+        );
+    });
     const hasDocs = globSync('docs/**/*.{md,mdx}', { cwd: project.path }).length > 0;
     const root = hasStories ? packageName : `Docs/${packageName}`;
     const title = hasStories && !isReadme ? `${root}/Docs/${name}` : `${root}/${name}`;

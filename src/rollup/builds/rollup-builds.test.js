@@ -10,7 +10,8 @@ import {
     getFatPlugins,
     getSlimPlugins,
     getPlugins,
-    getAliases
+    getAliases,
+    getCopyTargets
 } from './rollup-builds.mjs';
 import Project from '../../project/project.mjs';
 import watchDeps from '../plugins/watchDeps.mjs';
@@ -19,8 +20,7 @@ import path from 'path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, jest } from '@jest/globals';
-
-const TEST_PROJECT_PATH = path.join(process.cwd(), 'src/test/test-project');
+import { TEST_PROJECT_PATH } from '../../project/tests/projectTest.util.mjs';
 
 describe('rollup-builds', () => {
     // Store original env vars
@@ -112,9 +112,19 @@ describe('rollup-builds', () => {
     describe('getInput', () => {
         /** @type {Project} */
         let project;
+        /** @type {string} */
+        let projectPath;
 
         beforeEach(() => {
-            project = new Project('test-project', { path: TEST_PROJECT_PATH });
+            projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'arpa-input-'));
+            const uiSource = path.join(projectPath, 'node_modules', '@arpadroid', 'ui', 'src');
+            fs.mkdirSync(uiSource, { recursive: true });
+            fs.writeFileSync(path.join(uiSource, 'index.js'), 'export {};');
+            project = /** @type {Project} */ (/** @type {unknown} */ ({ path: projectPath }));
+        });
+
+        afterEach(() => {
+            fs.rmSync(projectPath, { recursive: true, force: true });
         });
 
         it('should return simple entry for slim or no deps', () => {
@@ -151,6 +161,23 @@ describe('rollup-builds', () => {
 
             expect(external).toContain('@arpadroid/context');
             expect(external).toContain('@arpadroid/ui');
+        });
+    });
+
+    describe('getCopyTargets', () => {
+        it('resolves copy paths from the project directory', () => {
+            const projectPath = path.join(os.tmpdir(), 'copy-target-project');
+            const project = /** @type {Project} */ (
+                /** @type {unknown} */ ({ name: 'copy-target-project', path: projectPath })
+            );
+
+            const targets = getCopyTargets(project);
+
+            expect(targets[0]).toEqual({
+                src: path.join(projectPath, 'src', 'i18n'),
+                dest: path.join(projectPath, 'dist')
+            });
+            expect(targets).toHaveLength(1);
         });
     });
 
@@ -257,8 +284,17 @@ describe('rollup-builds', () => {
         it('discovers dependencies once and registers them before each build', async () => {
             /** @type {string[]} */
             const watchedFiles = [];
-            const dependencyPath = path.join(process.cwd(), '..', 'signals');
-            const getDependencies = jest.fn(() => [{ name: 'signals', path: dependencyPath }]);
+            const dependencyPath = path.join(process.cwd(), '..', 'ui');
+            const i18nFile = path.join(
+                dependencyPath,
+                'src',
+                'components',
+                'pager',
+                'i18n',
+                'pager.i18n.en.json'
+            );
+            const sourceFile = path.join(dependencyPath, 'src', 'index.js');
+            const getDependencies = jest.fn(() => [{ name: 'ui', path: dependencyPath }]);
             const bundleI18n = jest.fn((/** @type {{ buildI18n: boolean }} */ _config) =>
                 Promise.resolve(true)
             );
@@ -279,22 +315,45 @@ describe('rollup-builds', () => {
             const watchChangeHandler =
                 typeof watchChange === 'function' ? watchChange : watchChange?.handler;
             if (watchChangeHandler) {
-                await watchChangeHandler.call(context, path.join(dependencyPath, 'src', 'index.js'), {
-                    event: 'update'
-                });
-                await watchChangeHandler.call(
-                    context,
-                    path.join(dependencyPath, 'src', 'component.i18n.en.json'),
-                    { event: 'update' }
-                );
+                await watchChangeHandler.call(context, sourceFile, { event: 'update' });
+                await watchChangeHandler.call(context, i18nFile, { event: 'update' });
             }
 
             expect(getDependencies).toHaveBeenCalledTimes(1);
-            expect(watchedFiles.filter(file =>
-                file === path.join(dependencyPath, 'src', 'observerTool', 'observerTool.js')
-            )).toHaveLength(2);
+            expect(watchedFiles.filter(file => file === sourceFile)).toHaveLength(2);
+            expect(watchedFiles.filter(file => file === i18nFile)).toHaveLength(2);
+            expect(watchedFiles.every(file => /\.(?:[cm]?[jt]s|jsx|tsx|json)$/i.test(file))).toBe(true);
             expect(bundleI18n).toHaveBeenCalledTimes(1);
             expect(bundleI18n).toHaveBeenCalledWith({ buildI18n: true });
+        });
+
+        it('falls back to a compiled dependency bundle when source files are unavailable', () => {
+            const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'arpa-watch-dist-'));
+            const dependencyPath = path.join(projectPath, 'node_modules', '@arpadroid', 'ui');
+            const distFile = path.join(dependencyPath, 'dist', 'arpadroid-ui.js');
+            fs.mkdirSync(path.dirname(distFile), { recursive: true });
+            fs.writeFileSync(distFile, 'export {};');
+            /** @type {string[]} */
+            const watchedFiles = [];
+            const project = /** @type {any} */ ({
+                getDependencies: () => [{ name: 'ui', path: dependencyPath }],
+                bundleI18n: jest.fn()
+            });
+
+            try {
+                const plugin = watchDeps(project);
+                const buildStart = plugin.buildStart;
+                const handler = typeof buildStart === 'function' ? buildStart : buildStart?.handler;
+                const context = /** @type {any} */ ({
+                    addWatchFile: (/** @type {string} */ file) => watchedFiles.push(file)
+                });
+                const options = /** @type {any} */ ({});
+                handler?.call(context, options);
+
+                expect(watchedFiles).toEqual([distFile]);
+            } finally {
+                fs.rmSync(projectPath, { recursive: true, force: true });
+            }
         });
     });
 

@@ -257,6 +257,25 @@ export async function getStorybookCICmd(project, port) {
 }
 
 /**
+ * Starts a Storybook child process with the common dev configuration.
+ * @param {Project} project
+ * @param {string} cmd
+ * @param {Record<string, unknown>} spawnConfig
+ * @returns {import('child_process').ChildProcess}
+ */
+function spawnStorybook(project, cmd, spawnConfig) {
+    return spawn(cmd, {
+        shell: true,
+        stdio: 'inherit',
+        cwd: project.path,
+        ...spawnConfig,
+        env: Object.assign({}, process.env, spawnConfig.env, {
+            ARPADROID_STORYBOOK_CHILD: '1'
+        })
+    });
+}
+
+/**
  * Watches storybook source directories and restarts the Storybook dev server when files change.
  * Covers both the base @arpadroid/module addon sources and the current project's own storybook sources.
  * The watcher is persistent — it survives across restarts and kills Storybook by port rather than
@@ -282,21 +301,21 @@ function watchStorybookSources(project, port, spawnConfig) {
     log.task('', `Watching storybook sources for changes:\n  ${watchPaths.join('\n  ')}`);
 
     let restarting = false;
-    /** @type {ReturnType<typeof setTimeout> | undefined} */
-    let debounceTimer;
 
-    chokidarWatch(watchPaths, {
+    const watcher = chokidarWatch(watchPaths, {
         ignoreInitial: true,
         awaitWriteFinish: { stabilityThreshold: 200 }
-    }).on('all', (event, filePath) => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(async () => {
+    });
+    project.storybookSourceWatcher = watcher;
+    watcher.on('all', (event, filePath) => {
+        clearTimeout(project.storybookDebounceTimer);
+        project.storybookDebounceTimer = setTimeout(async () => {
+            project.storybookDebounceTimer = undefined;
             if (restarting) return;
             restarting = true;
             log.task(project.name, `Storybook source changed (${event}: ${filePath}), restarting...`);
             await stopHTTPServer({ port });
-            const cmd = getStorybookCmd(project, port, false);
-            const child = spawn(cmd, { shell: true, stdio: 'inherit', cwd: project.path, ...spawnConfig });
+            const child = spawnStorybook(project, getStorybookCmd(project, port, false), spawnConfig);
             child.on('error', err => log.error(`Storybook error: ${err}`));
             restarting = false;
         }, 400);
@@ -308,7 +327,25 @@ function watchStorybookSources(project, port, spawnConfig) {
 /////////////////////////////
 // #region APIs
 /////////////////////////////
-
+/**
+ * Closes the Storybook source watcher and server owned by a project.
+ * @param {Project} project
+ * @param {number} [port]
+ * @returns {Promise<void>}
+ */
+export async function closeStorybook(project, port = project.buildConfig?.storybook_port) {
+    clearTimeout(project.storybookDebounceTimer);
+    project.storybookDebounceTimer = undefined;
+    if (project.storybookSourceWatcher) {
+        await project.storybookSourceWatcher.close();
+        project.storybookSourceWatcher = undefined;
+    }
+    const numericPort = typeof port === 'number' && Number.isFinite(port) ? port : undefined;
+    if (numericPort && (await isHTTPServerRunning(numericPort, 'localhost'))) {
+        log.task('', `Stopping Storybook on port ${numericPort}`);
+        await stopHTTPServer({ port: numericPort });
+    }
+}
 /**
  * Runs the storybook.
  * @param {Project} project
@@ -320,19 +357,10 @@ export async function runStorybook(project, config, spawnConfig = {}) {
     const { slim, storybook_port, verbose, storybook } = config;
     if (!storybook_port || slim) return Promise.resolve(false);
     const port = storybook_port || 6006;
-    const isServerRunning = await isHTTPServerRunning(port, 'localhost');
-    if (isServerRunning) {
-        log.task(project.name, `Stopping existing Storybook on port ${port} ▰▰▰▱`);
-        await stopHTTPServer({ port });
-    }
-    const cmd = getStorybookCmd(project, storybook_port);
+    await closeStorybook(project, port);
+    const cmd = getStorybookCmd(project, port);
     return new Promise((resolve, reject) => {
-        const child = spawn(cmd, {
-            shell: true,
-            stdio: 'inherit',
-            cwd: project.path,
-            ...spawnConfig
-        });
+        const child = spawnStorybook(project, cmd, spawnConfig);
         child.on('message', message => {
             resolve(message);
             verbose && log.info('Message from Storybook process:' + message);

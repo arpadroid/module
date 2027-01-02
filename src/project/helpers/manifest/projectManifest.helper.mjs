@@ -16,7 +16,7 @@ import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { glob } from 'glob';
 
-import { log, fileSizeLog } from '@arpadroid/logger';
+import { log, fileSizeLog, logStyle } from '@arpadroid/logger';
 import { prepareArgs, safeReadJson, argv } from '@arpadroid/tools-node';
 import { mergeObjects } from '@arpadroid/tools-iso';
 
@@ -260,12 +260,17 @@ export async function bundleManifests(project, manifestFile) {
  * @returns {void | undefined | ((value: unknown) => void)}
  */
 export function logManifestBuild(project, mode, manifestFile) {
-    return log.task(project.name, 'Building Custom Elements Manifest', {
-        icon: '🧩',
-        doneMessage: () => {
-            return `Manifest done. ${fileSizeLog(manifestFile)} [mode=${mode}]`;
+    const depLog = logStyle.dep(`@arpadroid/${project.name}`);
+    return log.task(
+        '',
+        `Building Custom Elements Manifest for ${depLog}`,
+        {
+            icon: '🧩',
+            doneMessage: () => {
+                return `${depLog} manifest done ✔. ${fileSizeLog(manifestFile)} [mode=${mode}]`;
+            }
         }
-    });
+    );
 }
 /**
  * Build and persist the Custom Elements Manifest for the given project.

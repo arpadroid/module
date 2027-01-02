@@ -260,12 +260,17 @@ export function getSlimPlugins(project, config = {}) {
  * @returns {{src: string, dest: string}[]}
  */
 export function getTestAssetsCopyTargets(project, { storybook_port, copyTestAssets } = {}) {
+    const projectPath = project.path || cwd;
     const targets = [];
     if (storybook_port && copyTestAssets) {
-        targets.push({ src: 'node_modules/@arpadroid/module/test/test-assets/', dest: 'dist' });
+        targets.push({
+            src: path.join(projectPath, 'node_modules', '@arpadroid', 'module', 'test', 'test-assets'),
+            dest: path.join(projectPath, 'dist')
+        });
     }
-    if (existsSync(path.resolve(cwd, 'test', 'test-assets'))) {
-        targets.push({ src: 'test/test-assets', dest: 'dist/' });
+    const testAssetsPath = path.join(projectPath, 'test', 'test-assets');
+    if (existsSync(testAssetsPath)) {
+        targets.push({ src: testAssetsPath, dest: path.join(projectPath, 'dist') });
     }
     return targets;
 }
@@ -276,7 +281,11 @@ export function getTestAssetsCopyTargets(project, { storybook_port, copyTestAsse
  * @returns {{src: string, dest: string}[]}
  */
 export function getCopyTargets(project, config = {}) {
-    const targets = [{ src: 'src/i18n', dest: 'dist' }, ...getTestAssetsCopyTargets(project, config)];
+    const projectPath = project.path || cwd;
+    const targets = [
+        { src: path.join(projectPath, 'src', 'i18n'), dest: path.join(projectPath, 'dist') },
+        ...getTestAssetsCopyTargets(project, config)
+    ];
     return targets;
 }
 
